@@ -1,0 +1,43 @@
+---
+name: buechli-abschluss
+description: Jahresabschluss mit buechli machen - Abschlussbuchungen, Bilanz, Erfolgsrechnung, Anhang, Unterlagen für Steuererklärung und Treuhänder, und das Jahr nach GeBüV sperren. Verwenden bei "Jahresabschluss", "Jahresrechnung", "Bilanz", "Steuererklärung vorbereiten", "Jahr abschliessen".
+---
+
+# Jahresabschluss
+
+Ein Jahr wird in dieser Reihenfolge abgeschlossen. Jeder Schritt braucht die Bestätigung des Menschen, bevor du weitergehst.
+
+## 1. Vollständigkeit
+
+- `buechli-pruefen` für das Jahr durchlaufen. Keine Fehler, fehlende Belege möglichst erledigt (`buechli-belege`).
+- Bank- und Kartensaldo per 31.12. gegen den Dezember-Auszug in `auszuege/<JAHR>/`. Eine `balance`-Zeile per 1.1. des Folgejahres ins Journal schreiben, z.B. `2026-01-01 balance Aktiven:1020-Bank 9315.17 CHF`.
+
+## 2. Abschlussbuchungen (per 31.12.)
+
+Frage gezielt nach, statt zu raten:
+- **Abschreibungen** auf Anlagen (1500–1540): Satz pro Anlage erfragen (üblich 25–40 % degressiv vom Restwert). Betrag auf den Rappen runden.
+- **Abgrenzungen:** Aufwand des Jahres, der erst im Folgejahr bezahlt wird (2300), oder im Voraus bezahlt wurde (1300).
+- **Gesellschafterkonten:** Saldo pro Person nennen und bestätigen lassen.
+- **Steuern:** geschätzte Gewinn- und Kapitalsteuer als Rückstellung (2330 an 8900), wenn der Mensch das will.
+
+## 3. Jahresrechnung
+
+`buechli jahresrechnung <JAHR>` schreibt `abschluss/<JAHR>/jahresrechnung-<JAHR>.md` mit Bilanz und Erfolgsrechnung. Dazu ergänzt du in derselben Datei den **Anhang** nach Art. 959c OR, für eine Kleinst-GmbH meist:
+- Firma, Rechtsform, Sitz; Vollzeitstellen im Jahresdurchschnitt nicht über 10
+- Verzicht auf eingeschränkte Revision (Opting-out), wenn im Handelsregister so eingetragen
+- Forderungen und Verbindlichkeiten gegenüber Gesellschaftern, wenn nicht in der Bilanz gesondert ausgewiesen
+- Weitere Angaben nach Art. 959c OR, falls zutreffend
+
+Mit `pandoc` (wenn vorhanden) eine PDF-Fassung erzeugen. Beide Gesellschafter unterschreiben die Jahresrechnung, die Gesellschafterversammlung genehmigt sie. Ein Protokoll-Entwurf gehört in `abschluss/<JAHR>/`.
+
+## 4. Unterlagen weitergeben
+
+Für Steuererklärung oder Treuhänder in `abschluss/<JAHR>/` bereitlegen: Jahresrechnung (PDF), Journal als CSV (`buechli abfrage --csv "SELECT date, narration, account, position WHERE year = <JAHR>"`), Liste der offenen Punkte. Die Belege liegen in `belege/<JAHR>/`.
+
+## 5. Sperren
+
+Erst wenn die Jahresrechnung genehmigt ist: `buechli sperren <JAHR>`. Das schreibt `abschluss/<JAHR>/manifest.json` mit einem SHA-256-Hash pro Beleg, Auszug und Journaldatei, committet und setzt den git-Tag `abschluss-<JAHR>`. Danach meldet `buechli pruefen` jede Veränderung an diesen Dateien als Fehler. Das ist der Integritätsnachweis nach Art. 3 und 9 GeBüV. Die Belege müssen 10 Jahre aufbewahrt werden; das Repo zusätzlich an einem zweiten Ort sichern (z.B. privates GitHub-Repo oder Speicher mit Aufbewahrungssperre).
+
+## 6. Neues Jahr eröffnen
+
+`journal/<JAHR+1>.beancount` aus der Vorlage anlegen (die fünf `option`-Zeilen oben nicht vergessen), in `main.beancount` einbinden und den Saldovortrag aller Bilanzkonten per 1.1. buchen. Gewinnverwendung nach Beschluss der Gesellschafterversammlung: Jahresergebnis auf 2970 Gewinnvortrag.

@@ -1,0 +1,78 @@
+; Kontenplan nach dem Kontenrahmen KMU (Sterchi/veb.ch), gekürzt auf das, was eine
+; kleine GmbH ohne Angestellte und ohne MWST typischerweise braucht.
+; Konten, die ihr nicht braucht, einfach löschen. Neue Konten: Nummer aus dem
+; Kontenrahmen KMU nehmen, damit der Treuhänder sich zurechtfindet.
+option "name_assets" "Aktiven"
+option "name_liabilities" "Fremdkapital"
+option "name_equity" "Eigenkapital"
+option "name_income" "Ertrag"
+option "name_expenses" "Aufwand"
+
+; --- 1 Aktiven ---------------------------------------------------------------
+{{JAHR}}-01-01 open Aktiven:1000-Kasse                              CHF
+{{JAHR}}-01-01 open Aktiven:1020-Bank                               CHF
+{{JAHR}}-01-01 open Aktiven:1029-Kreditkarte                        CHF
+  beschreibung: "Geschäftskarte. Monatliche Sammelbelastung von 1020 an 1029, Einzelbelastungen von 1029 an Aufwand."
+{{JAHR}}-01-01 open Aktiven:1100-Forderungen-LL                     CHF
+  name: "Forderungen aus Lieferungen und Leistungen"
+{{JAHR}}-01-01 open Aktiven:1140-Forderungen-Gesellschafter         CHF
+  beschreibung: "Was Gesellschafter der Firma schulden, z.B. private Ausgaben über die Geschäftskarte."
+{{JAHR}}-01-01 open Aktiven:1176-Verrechnungssteuer                 CHF
+{{JAHR}}-01-01 open Aktiven:1200-Vorraete                           CHF
+{{JAHR}}-01-01 open Aktiven:1300-Aktive-Rechnungsabgrenzung         CHF
+{{JAHR}}-01-01 open Aktiven:1500-Maschinen-Apparate                 CHF
+{{JAHR}}-01-01 open Aktiven:1510-Mobiliar-Einrichtungen             CHF
+{{JAHR}}-01-01 open Aktiven:1520-Bueromaschinen-IT                  CHF
+{{JAHR}}-01-01 open Aktiven:1530-Fahrzeuge                          CHF
+{{JAHR}}-01-01 open Aktiven:1540-Werkzeuge-Geraete                  CHF
+
+; --- 2 Passiven ----------------------------------------------------------------
+{{JAHR}}-01-01 open Fremdkapital:2000-Verbindlichkeiten-LL          CHF
+  name: "Verbindlichkeiten aus Lieferungen und Leistungen"
+{{JAHR}}-01-01 open Fremdkapital:2160-Verbindlichkeiten-Gesellschafter CHF
+  beschreibung: "Was die Firma Gesellschaftern schuldet, z.B. privat bezahlte Geschäftsausgaben. Pro Person ein Unterkonto anlegen."
+{{JAHR}}-01-01 open Fremdkapital:2200-MWST                          CHF
+{{JAHR}}-01-01 open Fremdkapital:2206-Verrechnungssteuer            CHF
+{{JAHR}}-01-01 open Fremdkapital:2300-Passive-Rechnungsabgrenzung   CHF
+{{JAHR}}-01-01 open Fremdkapital:2330-Rueckstellungen               CHF
+{{JAHR}}-01-01 open Fremdkapital:2450-Darlehen                      CHF
+{{JAHR}}-01-01 open Eigenkapital:2800-Stammkapital                  CHF
+{{JAHR}}-01-01 open Eigenkapital:2950-Gesetzliche-Gewinnreserve     CHF
+{{JAHR}}-01-01 open Eigenkapital:2970-Gewinnvortrag                 CHF
+  beschreibung: "Gewinn- oder Verlustvortrag. Das Jahresergebnis wird nach der Gesellschafterversammlung hierher gebucht."
+
+; --- 3 Ertrag ------------------------------------------------------------------
+{{JAHR}}-01-01 open Ertrag:3000-Produktionserloese                  CHF
+{{JAHR}}-01-01 open Ertrag:3200-Handelserloese                      CHF
+{{JAHR}}-01-01 open Ertrag:3400-Dienstleistungserloese              CHF
+{{JAHR}}-01-01 open Ertrag:3600-Uebrige-Erloese                     CHF
+{{JAHR}}-01-01 open Ertrag:3805-Verluste-Forderungen                CHF
+
+; --- 4 Material und Dienstleistungen ---------------------------------------------
+{{JAHR}}-01-01 open Aufwand:4000-Materialaufwand                    CHF
+{{JAHR}}-01-01 open Aufwand:4200-Handelswarenaufwand                CHF
+{{JAHR}}-01-01 open Aufwand:4400-Bezogene-Dienstleistungen          CHF
+
+; --- 5 Personal (nur mit Angestellten) ---------------------------------------------
+{{JAHR}}-01-01 open Aufwand:5000-Lohnaufwand                        CHF
+{{JAHR}}-01-01 open Aufwand:5700-Sozialversicherungsaufwand         CHF
+
+; --- 6 Übriger Betriebsaufwand -----------------------------------------------------
+{{JAHR}}-01-01 open Aufwand:6000-Raumaufwand                        CHF
+{{JAHR}}-01-01 open Aufwand:6100-Unterhalt-Reparaturen              CHF
+{{JAHR}}-01-01 open Aufwand:6200-Fahrzeugaufwand                    CHF
+{{JAHR}}-01-01 open Aufwand:6300-Versicherungen-Gebuehren           CHF
+{{JAHR}}-01-01 open Aufwand:6400-Energie-Entsorgung                 CHF
+{{JAHR}}-01-01 open Aufwand:6500-Verwaltungsaufwand                 CHF
+{{JAHR}}-01-01 open Aufwand:6570-Informatikaufwand                  CHF
+{{JAHR}}-01-01 open Aufwand:6600-Werbeaufwand                       CHF
+{{JAHR}}-01-01 open Aufwand:6700-Sonstiger-Betriebsaufwand          CHF
+{{JAHR}}-01-01 open Aufwand:6800-Abschreibungen                     CHF
+{{JAHR}}-01-01 open Aufwand:6900-Finanzaufwand                      CHF
+  beschreibung: "Bankspesen, Kartengebühren, Fremdwährungszuschläge."
+{{JAHR}}-01-01 open Ertrag:6950-Finanzertrag                        CHF
+
+; --- 8 Betriebsfremd, ausserordentlich, Steuern -----------------------------------
+{{JAHR}}-01-01 open Aufwand:8500-Ausserordentlicher-Aufwand         CHF
+{{JAHR}}-01-01 open Ertrag:8510-Ausserordentlicher-Ertrag           CHF
+{{JAHR}}-01-01 open Aufwand:8900-Direkte-Steuern                    CHF

@@ -1,0 +1,14 @@
+; {{FIRMA}}
+; Einstieg ins Journal. Prüfen: buechli pruefen   Anschauen: buechli ansehen
+
+option "title" "{{FIRMA}}"
+option "operating_currency" "CHF"
+option "name_assets" "Aktiven"
+option "name_liabilities" "Fremdkapital"
+option "name_equity" "Eigenkapital"
+option "name_income" "Ertrag"
+option "name_expenses" "Aufwand"
+option "inferred_tolerance_default" "CHF:0.005"
+
+include "journal/konten.beancount"
+include "journal/{{JAHR}}.beancount"

@@ -1,0 +1,8 @@
+{
+  "name": "buechli",
+  "version": "0.1.0",
+  "description": "Buchhaltung für Schweizer Kleinfirmen als Text in git. Buchen, Belege zuordnen, prüfen und abschliessen mit Claude.",
+  "author": { "name": "Thomas Ebermann" },
+  "license": "MIT",
+  "keywords": ["buchhaltung", "schweiz", "kmu", "beancount", "gebuev"]
+}

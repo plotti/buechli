@@ -1,0 +1,11 @@
+; Buchhaltung {{JAHR}}
+; Beancount liest Optionen pro Datei, deshalb stehen die Namen der Hauptkonten in jeder Journaldatei.
+option "name_assets" "Aktiven"
+option "name_liabilities" "Fremdkapital"
+option "name_equity" "Eigenkapital"
+option "name_income" "Ertrag"
+option "name_expenses" "Aufwand"
+
+; {{JAHR}}-01-01 * "Saldovortrag per 1.1.{{JAHR}}"
+;   Aktiven:1020-Bank                         0.00 CHF
+;   Eigenkapital:2800-Stammkapital            0.00 CHF

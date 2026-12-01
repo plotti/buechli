@@ -1,0 +1,77 @@
+# buechli
+
+Buchhaltung für Schweizer Kleinfirmen als Text in git, bedient über Claude-Skills.
+
+Keine Web-App, kein Abo. Die Buchhaltung ist eine Textdatei im [Beancount](https://beancount.github.io/)-Format, die Belege liegen als PDF daneben, und git hält jede Änderung fest. Die Arbeit macht Claude Code mit ein paar Skills: buchen, Belege suchen und zuordnen, prüfen, abschliessen. Wer eine Oberfläche will, startet [Fava](https://beancount.github.io/fava/) im Browser.
+
+Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, einer Geschäftskarte, ohne Angestellte und ohne MWST. Entstanden aus der Buchhaltung 2025 der Maschinenraum GmbH ([Blogpost](https://www.datapeople.ch/blog/buchhaltung-mit-claude/)).
+
+## Was drin ist
+
+| | |
+|---|---|
+| `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
+| `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
+| `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
+| `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Unterlagen für die Steuererklärung, Jahr sperren. |
+| `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
+| `buechli` (Python) | `pruefen`, `jahresrechnung`, `sperren`, `ansehen` |
+| `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
+
+## Installation
+
+Voraussetzungen: [Claude Code](https://claude.com/claude-code), [uv](https://docs.astral.sh/uv/), git.
+
+```bash
+git clone https://github.com/<user>/buechli.git ~/code/buechli
+uv tool install -e ~/code/buechli          # stellt den Befehl `buechli` bereit
+```
+
+In Claude Code das Plugin einbinden:
+
+```
+/plugin marketplace add ~/code/buechli
+/plugin install buechli@buechli
+```
+
+Dann in einem leeren Ordner: «Richte mir eine Buchhaltung für meine GmbH ein.»
+
+## Aufbau eines Firmenordners
+
+```
+meine-firma-buchhaltung/        ← eigenes, privates git-Repo
+  main.beancount                ← Einstieg, Optionen, includes
+  journal/
+    konten.beancount            ← Kontenplan
+    2025.beancount              ← Buchungen eines Jahres
+  belege/2025/                  ← PDFs, verknüpft über `beleg:` in der Buchung
+  auszuege/2025/                ← Bank- und Kartenauszüge
+  abschluss/2025/               ← Jahresrechnung, manifest.json nach dem Sperren
+```
+
+Firmendaten gehören nie in dieses Repo, sondern in ein eigenes, privates.
+
+## Aufbewahrung nach GeBüV
+
+Das Gesetz verlangt, dass Bücher und Belege 10 Jahre lang lesbar bleiben und nicht unbemerkt verändert werden können (Art. 3 und 9 GeBüV). buechli löst das so:
+
+- **Nachvollziehbar:** Jede Änderung ist ein git-Commit mit Zeit und Person.
+- **Unveränderbar nach dem Abschluss:** `buechli sperren 2025` schreibt einen SHA-256-Hash jeder Beleg-, Auszugs- und Journaldatei nach `abschluss/2025/manifest.json` und setzt den Tag `abschluss-2025`. `buechli pruefen` schlägt danach bei jeder Abweichung Alarm. Korrekturen werden im neuen Jahr gebucht.
+- **Lesbar:** Text und PDF, keine proprietären Formate.
+- **Ausser Haus:** Das Repo zusätzlich an einem zweiten Ort sichern. Ein Cloud-Ordner allein gilt als veränderbarer Datenträger.
+
+Das ist eine technische Umsetzung, keine Rechtsberatung. Zusätzlich verlangt die GeBüV eine kurze Beschreibung, wie die Buchhaltung organisiert ist. Diese README plus die `CLAUDE.md` im Firmenordner sind ein guter Anfang.
+
+## Was bewusst fehlt
+
+MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Projekte, Zeiterfassung, Live-Bankanbindung. Wer das braucht, ist mit bexio, Banana oder einem Treuhänder besser bedient.
+
+## Geplant
+
+- Import von PostFinance-Auszügen (camt.053) und Visa-CSV mit Buchungsvorschlägen
+- QR-Rechnungen mit Kundenliste und offenen Posten
+- Fremdwährungen mit den Monatsmittelkursen des BAZG
+
+## Lizenz
+
+MIT

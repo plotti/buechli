@@ -1,0 +1,11 @@
+{
+  "name": "buechli",
+  "owner": { "name": "Thomas Ebermann" },
+  "plugins": [
+    {
+      "name": "buechli",
+      "source": "./",
+      "description": "Buchhaltung für Schweizer Kleinfirmen als Text in git, bedient über Claude-Skills."
+    }
+  ]
+}

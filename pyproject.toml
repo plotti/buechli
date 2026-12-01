@@ -1,0 +1,20 @@
+[project]
+name = "buechli"
+version = "0.1.0"
+description = "Buchhaltung für Schweizer Kleinfirmen als Text in git, bedient über Claude-Skills"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+  "beancount>=3.2",
+  "beangulp>=0.2",
+  "fava>=1.30",
+  "qrbill>=1.2",
+]
+
+[project.scripts]
+buechli = "buechli.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
