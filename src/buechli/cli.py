@@ -3,6 +3,7 @@
     buechli pruefen [JAHR]        Journal prüfen: Syntax, Salden, Belege, gesperrte Jahre
     buechli jahresrechnung JAHR   Bilanz und Erfolgsrechnung als Markdown
     buechli sperren JAHR          Jahr abschliessen: Hash-Liste der Belege + git-Tag
+    buechli import DATEI          Auszug (PostFinance-CSV, camt.053) abgleichen, Buchungen vorschlagen
     buechli ansehen               Fava im Browser starten
     buechli abfrage "SQL"         Abfrage ans Journal (bean-query), z.B. Salden
 
@@ -64,10 +65,12 @@ def cmd_pruefen(args):
         print(f"FEHLER  {f.source.get('filename', '')}:{f.source.get('lineno', '')}  {f.message}")
         probleme += 1
 
-    ohne_beleg, fehlende_datei, krumme_betraege = [], [], []
+    ohne_beleg, fehlende_datei, krumme_betraege, ungeklaert = [], [], [], []
     for t in buchungen(eintraege, args.jahr):
         if "Saldovortrag" in (t.narration or "") or t.flag == "P":
             continue
+        if t.flag == "!":
+            ungeklaert.append(t)
         for p in t.postings:
             if p.units and p.units.number != p.units.number.quantize(RAPPEN):
                 krumme_betraege.append((t, p))
@@ -105,6 +108,11 @@ def cmd_pruefen(args):
                     probleme += 1
 
     print()
+    if ungeklaert:
+        print(f"{len(ungeklaert)} ungeklärte Buchungen (Flag !):")
+        for t in ungeklaert:
+            betrag = max((abs(p.units.number) for p in t.postings if p.units), default=0)
+            print(f"  {t.date}  {betrag:>10.2f}  {t.narration[:70]}")
     print(f"{len(ohne_beleg)} Buchungen ohne Beleg" + (" (Liste mit --offen)" if ohne_beleg and not args.offen else ""))
     if args.offen:
         for t in ohne_beleg:
@@ -224,6 +232,57 @@ def cmd_sperren(args):
     return 0
 
 
+# --- import --------------------------------------------------------------
+
+def cmd_import(args):
+    from buechli import importe
+
+    ordner = Path.cwd()
+    eintraege, fehler, _ = laden(ordner)
+    if fehler:
+        print("Journal hat Fehler, zuerst `buechli pruefen` laufen lassen.", file=sys.stderr)
+        return 1
+    auszug = importe.lies(args.datei)
+    if args.jahr:
+        auszug.bewegungen = [b for b in auszug.bewegungen if b.datum.year == args.jahr]
+    if not auszug.bewegungen:
+        print("Keine Bewegungen in der Datei (oder im gewählten Jahr).")
+        return 0
+    try:
+        konto = importe.finde_konto(eintraege, auszug)
+    except LookupError as e:
+        print(e, file=sys.stderr)
+        return 1
+    ab, zuschlag_konto = importe.abgleichen(eintraege, auszug, konto)
+
+    print(f"{Path(args.datei).name}: {auszug.format}, {len(auszug.bewegungen)} Bewegungen "
+          f"vom {ab.von:%d.%m.%Y} bis {ab.bis:%d.%m.%Y} auf {konto}")
+    print(f"  {len(ab.gebucht)} schon gebucht")
+    sicher = sum(1 for v in ab.neu if v.sicher)
+    print(f"  {len(ab.neu)} neu: {sicher} sicher kontiert (*), {len(ab.neu) - sicher} bitte prüfen (!)")
+    if ab.nur_im_journal:
+        print(f"  {len(ab.nur_im_journal)} Buchungen im Journal, die im Auszug fehlen:")
+        for t in ab.nur_im_journal:
+            s = sum(p.units.number for p in t.postings if p.account == konto)
+            print(f"    {t.date}  {s:>10}  {t.narration[:60]}")
+
+    if auszug.schlusssaldo:
+        d, soll = auszug.schlusssaldo
+        ist = salden(eintraege, d)[konto]
+        offen = sum(v.bewegung.betrag for v in ab.neu if v.bewegung.datum <= d)
+        status = "stimmt" if ist + offen == soll else f"weicht ab (Journal {ist}, mit Vorschlägen {ist + offen})"
+        print(f"  Schlusssaldo laut Bank per {d:%d.%m.%Y}: {soll} CHF, {status}")
+
+    if ab.neu:
+        ziel = ordner / "eingang" / f"vorschlag-{Path(args.datei).stem}.beancount"
+        ziel.parent.mkdir(exist_ok=True)
+        ziel.write_text(f"; Vorschläge aus {Path(args.datei).name}, erstellt {date.today():%d.%m.%Y}\n"
+                        f"; * = nach Regel oder Gedächtnis kontiert, ! = bitte prüfen. Nach dem Prüfen ins Journal verschieben.\n\n"
+                        + importe.als_beancount(ab, zuschlag_konto, Path(args.datei).name))
+        print(f"\nVorschläge: {ziel.relative_to(ordner)}")
+    return 0
+
+
 # --- ansehen -------------------------------------------------------------
 
 def werkzeug(name):
@@ -257,6 +316,10 @@ def main():
     s = sub.add_parser("ansehen", help="Fava starten")
     s.add_argument("--port", type=int, default=5000)
     s.set_defaults(f=cmd_ansehen)
+    s = sub.add_parser("import", help="Bank-/Kartenauszug abgleichen und Buchungen vorschlagen")
+    s.add_argument("datei")
+    s.add_argument("--jahr", type=int, help="nur Bewegungen dieses Jahres")
+    s.set_defaults(f=cmd_import)
     s = sub.add_parser("abfrage", help="BQL-Abfrage, z.B. Salden")
     s.add_argument("sql")
     s.add_argument("--csv", action="store_true")

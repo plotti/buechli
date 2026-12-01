@@ -11,11 +11,12 @@ Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, e
 | | |
 |---|---|
 | `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
+| `skills/buechli-import` | PostFinance-Konto- und Karten-CSV sowie camt.053 einlesen, mit dem Journal abgleichen, Buchungen vorschlagen (feste Muster am Konto plus Gedächtnis aus früheren Buchungen), Unklares mit dir klären. Fremdwährungszuschläge werden separat gebucht. |
 | `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
 | `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
 | `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Unterlagen für die Steuererklärung, Jahr sperren. |
 | `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
-| `buechli` (Python) | `pruefen`, `jahresrechnung`, `sperren`, `ansehen` |
+| `buechli` (Python) | `pruefen`, `import`, `jahresrechnung`, `sperren`, `abfrage`, `ansehen` |
 | `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
 
 ## Installation
@@ -68,7 +69,6 @@ MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Pr
 
 ## Geplant
 
-- Import von PostFinance-Auszügen (camt.053) und Visa-CSV mit Buchungsvorschlägen
 - QR-Rechnungen mit Kundenliste und offenen Posten
 - Fremdwährungen mit den Monatsmittelkursen des BAZG
 
