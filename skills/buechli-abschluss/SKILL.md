@@ -32,7 +32,14 @@ Mit `pandoc` (wenn vorhanden) eine PDF-Fassung erzeugen. Beide Gesellschafter un
 
 ## 4. Unterlagen weitergeben
 
-Für Steuererklärung oder Treuhänder in `abschluss/<JAHR>/` bereitlegen: Jahresrechnung (PDF), Journal als CSV (`buechli abfrage --csv "SELECT date, narration, account, position WHERE year = <JAHR>"`), Liste der offenen Punkte. Die Belege liegen in `belege/<JAHR>/`.
+`buechli paket <JAHR>` erstellt `abschluss/<JAHR>/treuhaender/`:
+- `jahresrechnung-<JAHR>.pdf`: Bilanz, Erfolgsrechnung, und der Anhang, falls er in `jahresrechnung-<JAHR>.md` unter `## Anhang` steht. Deshalb zuerst den Anhang schreiben (Schritt 3).
+- `journal-<JAHR>.pdf`: alle Buchungen mit Soll, Haben, Beleg.
+- `buchhaltung-<JAHR>.xlsx`: Bilanz, Erfolgsrechnung, Journal, Kontoblätter mit laufendem Saldo, offene Posten per 31.12., Buchungen ohne Beleg.
+- `belege-<JAHR>.zip`: Belege, Auszüge, Rechnungen.
+- `LIESMICH.txt` mit Kontrollzahlen.
+
+Die Kontrollzahlen aus der Ausgabe dem Menschen zeigen. Stehen noch Buchungen ohne Beleg drin, das erwähnen. Der Ordner ist in `.gitignore`, weil er sich jederzeit neu erzeugen lässt. Verschicken macht der Mensch.
 
 ## 5. Sperren
 
@@ -40,4 +47,14 @@ Erst wenn die Jahresrechnung genehmigt ist: `buechli sperren <JAHR>`. Das schrei
 
 ## 6. Neues Jahr eröffnen
 
-`journal/<JAHR+1>.beancount` aus der Vorlage anlegen (die fünf `option`-Zeilen oben nicht vergessen), in `main.beancount` einbinden und den Saldovortrag aller Bilanzkonten per 1.1. buchen. Gewinnverwendung nach Beschluss der Gesellschafterversammlung: Jahresergebnis auf 2970 Gewinnvortrag.
+`journal/<JAHR+1>.beancount` aus der Vorlage anlegen (die fünf `option`-Zeilen oben nicht vergessen) und in `main.beancount` einbinden. **Keinen Saldovortrag buchen:** Beancount führt alle Salden über die Jahre weiter, ein Saldovortrag würde sie verdoppeln. Einen Saldovortrag gibt es nur im ersten Jahr, das in buechli geführt wird.
+
+Zur Kontrolle eine `balance`-Zeile per 1.1. für Bank und Karte schreiben (Saldo laut Auszug).
+
+Gewinnverwendung nach Beschluss der Gesellschafterversammlung, datiert auf den Tag des Beschlusses, z.B.:
+```beancount
+2027-05-20 * "Gewinnverwendung 2026" "Beschluss Gesellschafterversammlung"
+  Eigenkapital:2970-Gewinnvortrag     -3502.13 CHF
+  Eigenkapital:2979-Ergebnis-Vorjahre  3502.13 CHF
+```
+Das Konto für Ergebnisse der Vorjahre (hier 2979) muss einmal eröffnet werden. Bis die Gewinnverwendung gebucht ist, zeigt `buechli jahresrechnung` die Ergebnisse der Vorjahre als eigene Zeile «Ergebnis Vorjahre (Gewinnverwendung nicht gebucht)».

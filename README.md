@@ -12,11 +12,12 @@ Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, e
 |---|---|
 | `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
 | `skills/buechli-import` | PostFinance-Konto- und Karten-CSV sowie camt.053 einlesen, mit dem Journal abgleichen, Buchungen vorschlagen (feste Muster am Konto plus Gedächtnis aus früheren Buchungen), Unklares mit dir klären. Fremdwährungszuschläge werden separat gebucht. |
+| `skills/buechli-rechnungen` | QR-Rechnungen (CHF und EUR, strukturierte Adressen, RF-Referenz) schreiben und verbuchen, Serienrechnungen pro Kundensegment, wiederkehrende Rechnungen, offene Posten, Mahnungen in drei Stufen mit eigenen Texten pro Segment. Zahlungseingänge werden beim Import automatisch der Rechnung zugeordnet. |
 | `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
 | `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
-| `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Unterlagen für die Steuererklärung, Jahr sperren. |
+| `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Abschlusspaket für Treuhänder und Steuererklärung (PDF, Excel mit Kontoblättern, Belege als ZIP), Jahr sperren. |
 | `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
-| `buechli` (Python) | `pruefen`, `import`, `jahresrechnung`, `sperren`, `abfrage`, `ansehen` |
+| `buechli` (Python) | `pruefen`, `import`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
 | `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
 
 ## Installation
@@ -67,10 +68,19 @@ Das ist eine technische Umsetzung, keine Rechtsberatung. Zusätzlich verlangt di
 
 MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Projekte, Zeiterfassung, Live-Bankanbindung. Wer das braucht, ist mit bexio, Banana oder einem Treuhänder besser bedient.
 
+## Fremdwährungen
+
+`buechli kurs EUR 2026-10-15 1000` liefert den Monatsmittelkurs des BAZG (auf diese Kurse verweist die ESTV) und hält ihn als `price`-Eintrag in `journal/kurse.beancount` fest. So bleibt nachvollziehbar, mit welchem Kurs gebucht wurde. Rechnungen in EUR werden damit in CHF gebucht, die Kursdifferenz beim Zahlungseingang separat.
+
+## Warum so
+
+Was Nutzerinnen und Nutzer an bexio schätzen und was sie stört, steht in [docs/recherche-bexio.md](docs/recherche-bexio.md) (Auswertung von rund 580 Bewertungen und Diskussionen, Dezember 2026).
+
 ## Geplant
 
-- QR-Rechnungen mit Kundenliste und offenen Posten
-- Fremdwährungen mit den Monatsmittelkursen des BAZG
+- Offerten, die sich in eine Rechnung umwandeln lassen
+- Lesezugang für Treuhänder
+- Belegerfassung per Handy (Foto in einen Eingangsordner)
 
 ## Lizenz
 

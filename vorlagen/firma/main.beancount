@@ -11,4 +11,5 @@ option "name_expenses" "Aufwand"
 option "inferred_tolerance_default" "CHF:0.005"
 
 include "journal/konten.beancount"
+include "journal/kurse.beancount"
 include "journal/{{JAHR}}.beancount"

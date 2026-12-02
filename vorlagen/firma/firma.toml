@@ -1,0 +1,41 @@
+# Firmendaten für Rechnungen, Mahnungen und den Import.
+# Adressen strukturiert erfassen (Strasse und Hausnummer getrennt): Pflicht für QR-Rechnungen seit Nov. 2025.
+
+[firma]
+name = "{{FIRMA}}"
+strasse = ""
+hausnummer = ""
+plz = ""
+ort = ""
+land = "CH"
+iban = ""            # normale IBAN; Rechnungen bekommen eine RF-Referenz (SCOR)
+email = ""
+telefon = ""
+web = ""
+uid = ""             # CHE-123.456.789, falls vorhanden
+mwst = false         # true, sobald MWST-pflichtig (Umsatz über CHF 100'000)
+
+[konten]
+forderungen = "Aktiven:1100-Forderungen-LL"
+ertrag = "Ertrag:3400-Dienstleistungserloese"     # Standard für Rechnungspositionen ohne eigenes Konto
+mahngebuehren = "Ertrag:3600-Uebrige-Erloese"
+kursgewinn = "Ertrag:6950-Finanzertrag"
+kursverlust = "Aufwand:6900-Finanzaufwand"
+
+[rechnung]
+nummer = "R-{jahr}-{nr:03d}"
+zahlungsfrist_tage = 30
+einleitung = "Wir danken für Ihren Auftrag und stellen Ihnen in Rechnung:"
+schluss = "Zahlbar innert {frist} Tagen, bis {faellig}. Besten Dank."
+gruss = "Freundliche Grüsse"
+
+[mahnung]
+frist_tage = 10          # neue Zahlungsfrist ab Mahndatum
+abstand_tage = 14        # frühestens so viele Tage nach der letzten Mahnung
+gebuehr = [0, 20, 30]    # CHF pro Stufe: Zahlungserinnerung, 2. Mahnung, letzte Mahnung
+# Eigene Texte (Platzhalter {nummer} {datum} {frist} {betrag} {name}):
+# texte = ["...", "...", "..."]
+
+# Eigene Texte für ein Kundensegment (segment = "schule" in kunden.toml):
+# [mahnung.segment.schule]
+# texte = ["...", "...", "..."]

@@ -11,9 +11,11 @@ description: Eine neue Firma in buechli einrichten oder eine bestehende Buchhalt
 2. Firmenordner anlegen (z.B. `~/code/<firma>-buchhaltung`) und die Vorlage aus dem buechli-Plugin kopieren: `vorlagen/firma/` → Firmenordner. `journal/JAHR.beancount` in `journal/<JAHR>.beancount` umbenennen und in allen Dateien `{{FIRMA}}` und `{{JAHR}}` ersetzen.
 3. Kontenplan anpassen: nicht benötigte Konten entfernen, pro Gesellschafter Unterkonten anlegen, z.B. `Fremdkapital:2160-Verbindlichkeiten-Gesellschafter:Anna`.
 4. Ordner `belege/<JAHR>/`, `auszuege/<JAHR>/`, `eingang/` anlegen.
-5. Saldovortrag buchen (Eröffnungsbilanz oder Gründung: Stammkapital an Bank).
-6. `git init`, `buechli pruefen`, erster Commit.
-7. Dem Menschen empfehlen, das Repo privat an einem zweiten Ort zu sichern. Firmendaten gehören nie in ein öffentliches Repo.
+5. `firma.toml` ausfüllen (Adresse strukturiert, IBAN, Konten für Forderungen, Ertrag, Mahngebühren, Kursdifferenzen) und, falls Rechnungen gestellt werden, die ersten Kunden in `kunden.toml`.
+6. Beim Bankkonto in `journal/konten.beancount` die IBAN als `iban: "CH…"` und bei der Karte `karte: "1234"` ergänzen, damit `buechli import` die Auszüge zuordnet.
+7. Saldovortrag buchen (Eröffnungsbilanz oder Gründung: Stammkapital an Bank).
+8. `git init`, `buechli pruefen`, erster Commit.
+9. Dem Menschen empfehlen, das Repo privat an einem zweiten Ort zu sichern. Firmendaten gehören nie in ein öffentliches Repo.
 
 ## Bestehende Buchhaltung übernehmen
 

@@ -1,0 +1,14 @@
+# Kunden. Der Schlüssel in eckigen Klammern ist das Kürzel, das in Rechnungen steht.
+# Pflicht: name, plz, ort. Strasse und Hausnummer getrennt.
+
+# [beispiel-ag]
+# name = "Beispiel AG"
+# zusatz = "z.Hd. Anna Muster"      # optional, erscheint nur im Brief
+# strasse = "Musterweg"
+# hausnummer = "12"
+# plz = "8000"
+# ort = "Zürich"
+# land = "CH"
+# email = "buchhaltung@beispiel.ch"
+# segment = "firma"                 # optional, für Serienrechnungen und eigene Mahntexte
+# zahlungsfrist_tage = 30           # optional, sonst aus firma.toml

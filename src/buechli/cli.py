@@ -4,6 +4,12 @@
     buechli jahresrechnung JAHR   Bilanz und Erfolgsrechnung als Markdown
     buechli sperren JAHR          Jahr abschliessen: Hash-Liste der Belege + git-Tag
     buechli import DATEI          Auszug (PostFinance-CSV, camt.053) abgleichen, Buchungen vorschlagen
+    buechli rechnung DATEI        QR-Rechnung aus einer TOML-Datei erstellen und verbuchen (--vorschau)
+    buechli wiederkehrend         fällige wiederkehrende Rechnungen anzeigen (--erstellen)
+    buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
+    buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
+    buechli kurs WAEHRUNG [DATUM] Monatsmittelkurs des BAZG (wird in journal/kurse.beancount festgehalten)
+    buechli paket JAHR            Abschlusspaket für Treuhänder: PDF, Excel, Belege als ZIP
     buechli ansehen               Fava im Browser starten
     buechli abfrage "SQL"         Abfrage ans Journal (bean-query), z.B. Salden
 
@@ -11,43 +17,14 @@ Alle Befehle laufen im Firmenordner (dort, wo main.beancount liegt).
 """
 
 import argparse
-import hashlib
 import json
 import subprocess
 import sys
-from collections import defaultdict
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
 
-from beancount import loader
-from beancount.core import data
-
-HAUPTDATEI = "main.beancount"
-RAPPEN = Decimal("0.01")
-
-
-def laden(ordner):
-    eintraege, fehler, optionen = loader.load_file(str(ordner / HAUPTDATEI))
-    return eintraege, fehler, optionen
-
-
-def buchungen(eintraege, jahr=None):
-    for e in eintraege:
-        if isinstance(e, data.Transaction) and (jahr is None or e.date.year == jahr):
-            yield e
-
-
-def belege_von(t):
-    return [v for k, v in t.meta.items() if k.startswith("beleg") and k != "beleg-nr" and isinstance(v, str)]
-
-
-def sha256(pfad):
-    h = hashlib.sha256()
-    with open(pfad, "rb") as f:
-        for block in iter(lambda: f.read(1 << 16), b""):
-            h.update(block)
-    return h.hexdigest()
+from buechli.journal import (HAUPTDATEI, RAPPEN, JournalFehler, belege_von, buchungen, chf, jahresrechnung,
+                             kontonummer, laden, laden_ohne_fehler, salden, sha256)
 
 
 def manifest_pfad(ordner, jahr):
@@ -124,77 +101,32 @@ def cmd_pruefen(args):
 
 # --- jahresrechnung ------------------------------------------------------
 
-def salden(eintraege, bis, von=None):
-    s = defaultdict(Decimal)
-    for t in buchungen(eintraege):
-        if t.date > bis or (von and t.date < von):
-            continue
-        for p in t.postings:
-            s[p.account] += p.units.number
-    return s
-
-
-def kontonamen(eintraege):
-    def lesbar(konto):
-        teil = konto.split(":")[-1]
-        return teil.split("-", 1)[-1].replace("-", " ") if "-" in teil else teil
-    return {e.account: e.meta.get("name", lesbar(e.account)) for e in eintraege if isinstance(e, data.Open)}
-
-
-def chf(x):
-    x = x.quantize(RAPPEN)
-    s = f"{abs(x):,.2f}".replace(",", "'")
-    return f"-{s}" if x < 0 else s
+def jahresrechnung_markdown(jr):
+    zeilen = [f"# Jahresrechnung {jr.jahr}", "", f"**{jr.titel}**", "", f"## Bilanz per 31.12.{jr.jahr}", ""]
+    for seite, posten in (("Aktiven", jr.aktiven), ("Passiven", jr.passiven)):
+        zeilen += [f"| {seite} | | CHF |", "|---|---|---:|"]
+        for k, name, v in posten:
+            zeilen.append(f"| {kontonummer(k) if k else ''} | {name} | {chf(v)} |")
+        zeilen += [f"| | **Total {seite}** | **{chf(sum(v for _, _, v in posten))}** |", ""]
+    zeilen += [f"## Erfolgsrechnung {jr.jahr}", "", "| | | CHF |", "|---|---|---:|"]
+    for k, name, v in jr.erfolg:
+        zeilen.append(f"| {kontonummer(k)} | {name} | {chf(v)} |")
+    zeilen += [f"| | **{'Jahresgewinn' if jr.gewinn >= 0 else 'Jahresverlust'}** | **{chf(jr.gewinn)}** |", ""]
+    if abs(jr.differenz) >= RAPPEN:
+        zeilen += [f"> Achtung: Aktiven und Passiven weichen um CHF {chf(jr.differenz)} ab.", ""]
+    return "\n".join(zeilen)
 
 
 def cmd_jahresrechnung(args):
     ordner = Path.cwd()
-    eintraege, fehler, optionen = laden(ordner)
-    if fehler:
-        print("Journal hat Fehler, zuerst `buechli pruefen` laufen lassen.", file=sys.stderr)
-        return 1
+    eintraege, optionen = laden_ohne_fehler(ordner)
     j = args.jahr
-    namen = kontonamen(eintraege)
-    bilanz = salden(eintraege, date(j, 12, 31))
-    erfolg = salden(eintraege, date(j, 12, 31), date(j, 1, 1))
-
-    def nr(k):
-        return k.split(":")[-1].split("-")[0]
-
-    gewinn = -sum(v for k, v in erfolg.items() if k.startswith(("Ertrag", "Aufwand")))
-
-    # Bilanz nach Saldo-Seite: Forderungen an Gesellschafter (Fremdkapital-Konto mit Soll-Saldo)
-    # stehen bei den Aktiven, wie es OR 959a verlangt.
-    aktiven, passiven = [], []
-    for k, v in sorted(bilanz.items(), key=lambda kv: nr(kv[0])):
-        if v.quantize(RAPPEN) == 0 or k.startswith(("Ertrag", "Aufwand")):
-            continue
-        if k.startswith("Aktiven") or (k.startswith("Fremdkapital") and v > 0):
-            aktiven.append((k, v))
-        else:
-            passiven.append((k, -v))
-    passiven.append(("Eigenkapital:Jahresergebnis", gewinn))
-
-    titel = optionen.get("title", "")
-    zeilen = [f"# Jahresrechnung {j}", "", f"**{titel}**", "", f"## Bilanz per 31.12.{j}", ""]
-    for seite, posten in (("Aktiven", aktiven), ("Passiven", passiven)):
-        zeilen += [f"| {seite} | | CHF |", "|---|---|---:|"]
-        for k, v in posten:
-            zeilen.append(f"| {'' if k == 'Eigenkapital:Jahresergebnis' else nr(k)} | {namen.get(k, 'Jahresergebnis')} | {chf(v)} |")
-        zeilen += [f"| | **Total {seite}** | **{chf(sum(v for _, v in posten))}** |", ""]
-    diff = sum(v for _, v in aktiven) - sum(v for _, v in passiven)
-
-    zeilen += [f"## Erfolgsrechnung {j}", "", "| | | CHF |", "|---|---|---:|"]
-    for k, v in sorted(erfolg.items(), key=lambda kv: nr(kv[0])):
-        if k.startswith(("Ertrag", "Aufwand")) and v.quantize(RAPPEN) != 0:
-            zeilen.append(f"| {nr(k)} | {namen.get(k, k)} | {chf(-v)} |")
-    zeilen += [f"| | **{'Jahresgewinn' if gewinn >= 0 else 'Jahresverlust'}** | **{chf(gewinn)}** |", ""]
-    if abs(diff) >= RAPPEN:
-        zeilen += [f"> Achtung: Aktiven und Passiven weichen um CHF {chf(diff)} ab.", ""]
-
-    text = "\n".join(zeilen)
+    text = jahresrechnung_markdown(jahresrechnung(eintraege, optionen, j))
     ziel = ordner / "abschluss" / str(j) / f"jahresrechnung-{j}.md"
     ziel.parent.mkdir(parents=True, exist_ok=True)
+    # Einen von Hand ergänzten Anhang behalten
+    if ziel.exists() and "## Anhang" in ziel.read_text():
+        text += "\n" + ziel.read_text()[ziel.read_text().index("## Anhang"):]
     ziel.write_text(text)
     print(text)
     print(f"\nGespeichert: {ziel.relative_to(ordner)}")
@@ -253,12 +185,22 @@ def cmd_import(args):
     except LookupError as e:
         print(e, file=sys.stderr)
         return 1
-    ab, zuschlag_konto = importe.abgleichen(eintraege, auszug, konto)
+    offene, konten = None, None
+    if (ordner / "firma.toml").exists():
+        from buechli import firma as firma_mod
+        from buechli import rechnungen
+        f = firma_mod.lade_firma(ordner)
+        offene, konten = rechnungen.offene_posten(ordner, eintraege, f), f["konten"]
+    ab, zuschlag_konto = importe.abgleichen(eintraege, auszug, konto, offene, konten)
 
     print(f"{Path(args.datei).name}: {auszug.format}, {len(auszug.bewegungen)} Bewegungen "
           f"vom {ab.von:%d.%m.%Y} bis {ab.bis:%d.%m.%Y} auf {konto}")
     print(f"  {len(ab.gebucht)} schon gebucht")
     sicher = sum(1 for v in ab.neu if v.sicher)
+    zahlungen = [v for v in ab.neu if v.rechnung]
+    if zahlungen:
+        print(f"  {len(zahlungen)} Zahlungseingänge offenen Rechnungen zugeordnet: "
+              + ", ".join(v.rechnung for v in zahlungen))
     print(f"  {len(ab.neu)} neu: {sicher} sicher kontiert (*), {len(ab.neu) - sicher} bitte prüfen (!)")
     if ab.nur_im_journal:
         print(f"  {len(ab.nur_im_journal)} Buchungen im Journal, die im Auszug fehlen:")
@@ -280,6 +222,111 @@ def cmd_import(args):
                         f"; * = nach Regel oder Gedächtnis kontiert, ! = bitte prüfen. Nach dem Prüfen ins Journal verschieben.\n\n"
                         + importe.als_beancount(ab, zuschlag_konto, Path(args.datei).name))
         print(f"\nVorschläge: {ziel.relative_to(ordner)}")
+    return 0
+
+
+# --- rechnungen ------------------------------------------------------------
+
+def _firma(ordner):
+    from buechli.firma import lade_firma
+    return lade_firma(ordner)
+
+
+def cmd_rechnung(args):
+    from buechli import rechnungen
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    for e in rechnungen.erstelle_aus_datei(ordner, eintraege, _firma(ordner), args.datei, vorschau=args.vorschau):
+        betrag = f"{e.waehrung} {chf(e.total)}" + (f" = CHF {chf(e.total_chf)}" if e.waehrung != "CHF" else "")
+        print(f"{e.nummer}  {e.kunde:<25} {betrag:>14}  {e.pdf.relative_to(ordner)}"
+              + (f"  ({e.hinweis})" if e.hinweis else ""))
+    if not args.vorschau:
+        print("Verbucht. Nicht vergessen: PDF verschicken und committen.")
+    return 0
+
+
+def cmd_wiederkehrend(args):
+    from buechli import rechnungen
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    bis = date.fromisoformat(args.bis) if args.bis else date.today()
+    faellig = rechnungen.faellige_wiederkehrende(ordner, eintraege, bis)
+    if not faellig:
+        print(f"Keine wiederkehrenden Rechnungen fällig bis {bis:%d.%m.%Y}.")
+        return 0
+    if not args.erstellen:
+        print(f"Fällig bis {bis:%d.%m.%Y}:")
+        for name, _, kuerzel, d, _, lesbar in faellig:
+            print(f"  {d:%d.%m.%Y}  {name:<20} {kuerzel:<25} {lesbar}")
+        print("Mit --erstellen werden sie erstellt und verbucht.")
+        return 0
+    for e in rechnungen.erstelle_wiederkehrende(ordner, eintraege, _firma(ordner), bis):
+        print(f"{e.nummer}  {e.kunde:<25} {e.waehrung} {chf(e.total):>10}  {e.pdf.relative_to(ordner)}")
+    return 0
+
+
+def cmd_offen(args):
+    from buechli import rechnungen
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    firma = _firma(ordner)
+    posten = rechnungen.offene_posten(ordner, eintraege, firma)
+    if not posten:
+        print("Keine offenen Rechnungen.")
+        return 0
+    heute = date.today()
+    print(f"{'Rechnung':<13} {'Kunde':<28} {'fällig':>10} {'offen CHF':>11}  Stand")
+    for op in posten:
+        tage = (heute - op.faellig).days
+        stand = f"{tage} Tage überfällig" if tage > 0 else "nicht fällig"
+        if op.mahnstufe:
+            stand += f", {op.mahnstufe}. Mahnung am {op.letzte_mahnung:%d.%m.%Y}"
+        if rechnungen.mahnbar(op, firma, heute):
+            stand += "  → mahnbar"
+        print(f"{op.nummer:<13} {op.name[:28]:<28} {op.faellig:%d.%m.%Y} {chf(op.offen):>11}  {stand}")
+    print(f"{'':<13} {'Total':<28} {'':>10} {chf(sum(op.offen for op in posten)):>11}")
+    return 0
+
+
+def cmd_mahnung(args):
+    from buechli import rechnungen
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    stufe, pfad, total, op = rechnungen.mahne(ordner, eintraege, _firma(ordner), args.nummer, trotzdem=args.trotzdem)
+    print(f"{stufe}. Mahnung für {op.nummer} ({op.name}), zu bezahlen {op.waehrung} {chf(total)}: "
+          f"{pfad.relative_to(ordner)}")
+    return 0
+
+
+def cmd_kurs(args):
+    from buechli import kurse
+
+    datum = date.fromisoformat(args.datum) if args.datum else date.today()
+    k, quelle, hinweis = kurse.kurs(Path.cwd(), args.waehrung, datum)
+    print(f"1 {args.waehrung.upper()} = {k.normalize():f} CHF ({quelle})")
+    if args.betrag:
+        print(f"{args.waehrung.upper()} {args.betrag} = CHF {chf(kurse.umrechnen(args.betrag, k))}")
+    if hinweis:
+        print(f"Hinweis: {hinweis}")
+    return 0
+
+
+def cmd_paket(args):
+    from buechli.paket import erstelle_paket
+
+    ordner = Path.cwd()
+    ziel, jr, offene, ohne_beleg, dateien = erstelle_paket(ordner, args.jahr)
+    print(f"Abschlusspaket {args.jahr}: {ziel.relative_to(ordner)}/")
+    for p in sorted(ziel.iterdir()):
+        print(f"  {p.name:<28} {p.stat().st_size / 1024:>8.0f} KB")
+    print(f"Bilanzsumme CHF {chf(jr.total_aktiven)}, {'Gewinn' if jr.gewinn >= 0 else 'Verlust'} CHF {chf(jr.gewinn)}, "
+          f"{offene} offene Debitoren, {ohne_beleg} Buchungen ohne Beleg, {dateien} Dateien im ZIP")
+    if abs(jr.differenz) >= RAPPEN:
+        print(f"Achtung: Aktiven und Passiven weichen um CHF {chf(jr.differenz)} ab.")
     return 0
 
 
@@ -320,9 +367,35 @@ def main():
     s.add_argument("datei")
     s.add_argument("--jahr", type=int, help="nur Bewegungen dieses Jahres")
     s.set_defaults(f=cmd_import)
+    s = sub.add_parser("rechnung", help="QR-Rechnung erstellen und verbuchen")
+    s.add_argument("datei", help="TOML-Datei mit kunde, titel, [[position]]")
+    s.add_argument("--vorschau", action="store_true", help="nur PDF nach eingang/, nichts buchen")
+    s.set_defaults(f=cmd_rechnung)
+    s = sub.add_parser("wiederkehrend", help="fällige wiederkehrende Rechnungen")
+    s.add_argument("--bis", help="Stichtag JJJJ-MM-TT, Standard heute")
+    s.add_argument("--erstellen", action="store_true")
+    s.set_defaults(f=cmd_wiederkehrend)
+    s = sub.add_parser("offen", help="offene Rechnungen")
+    s.set_defaults(f=cmd_offen)
+    s = sub.add_parser("mahnung", help="Mahnung erstellen")
+    s.add_argument("nummer")
+    s.add_argument("--trotzdem", action="store_true", help="auch wenn noch nicht mahnbar")
+    s.set_defaults(f=cmd_mahnung)
+    s = sub.add_parser("kurs", help="Monatsmittelkurs BAZG")
+    s.add_argument("waehrung")
+    s.add_argument("datum", nargs="?")
+    s.add_argument("betrag", nargs="?")
+    s.set_defaults(f=cmd_kurs)
+    s = sub.add_parser("paket", help="Abschlusspaket für Treuhänder")
+    s.add_argument("jahr", type=int)
+    s.set_defaults(f=cmd_paket)
     s = sub.add_parser("abfrage", help="BQL-Abfrage, z.B. Salden")
     s.add_argument("sql")
     s.add_argument("--csv", action="store_true")
     s.set_defaults(f=cmd_abfrage)
     a = p.parse_args()
-    sys.exit(a.f(a))
+    try:
+        sys.exit(a.f(a))
+    except JournalFehler as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)

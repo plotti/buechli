@@ -1,0 +1,14 @@
+# Wiederkehrende Rechnung. Zum Aktivieren in <name>.toml umbenennen.
+# `buechli wiederkehrend` zeigt, was fällig ist, `buechli wiederkehrend --erstellen` erstellt und verbucht.
+
+kunde = "beispiel-ag"            # oder kunden = ["a", "b"] oder segment = "mitglied"
+titel = "Wartung {periode}"     # {periode} wird z.B. zu «November 2026» oder «4. Quartal 2026»
+intervall = "monatlich"         # monatlich, quartalsweise, halbjaehrlich, jaehrlich
+start = 2026-01-01
+# ende = 2026-12-31
+tag = 1                          # Rechnungstag im Monat
+
+[[position]]
+text = "Wartungspauschale {periode}"
+menge = 1
+preis = 150.00

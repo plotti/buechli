@@ -23,6 +23,7 @@ buechli import <datei> [--jahr JAHR]
 - **schon gebucht:** nichts zu tun.
 - **im Journal, aber nicht im Auszug:** dem Menschen zeigen. Meist ein Tippfehler im Betrag, ein falsches Konto oder eine Doppelbuchung. Nicht selbst korrigieren, nachfragen.
 - **Schlusssaldo weicht ab** (nur camt): Nach dem Verbuchen der Vorschläge muss er stimmen, sonst fehlt etwas.
+- **Zahlungseingänge zugeordnet:** Ist `firma.toml` vorhanden, ordnet der Import Gutschriften den offenen Rechnungen zu (QR-Referenz, Rechnungsnummer im Text, oder eindeutiger Betrag). Die Vorschläge tragen `rechnung: "<NUMMER>"` und buchen gegen das Forderungskonto. Teilzahlung, Überzahlung und Kursdifferenz stehen in der Zeile `vorschlag:`.
 - **neu:** stehen in `eingang/vorschlag-<datei>.beancount`.
 
 ## 3. Vorschläge durchgehen

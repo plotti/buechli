@@ -10,10 +10,16 @@ dependencies = [
   "beangulp>=0.2",
   "fava>=1.30",
   "qrbill>=1.2",
+  "reportlab>=4.0",
+  "svglib>=1.5",
+  "openpyxl>=3.1",
 ]
 
 [project.scripts]
 buechli = "buechli.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [build-system]
 requires = ["hatchling"]

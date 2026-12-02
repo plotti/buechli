@@ -41,7 +41,10 @@ Das Journal ist Beancount-Text in `journal/<JAHR>.beancount`, der Kontenplan ste
 | Rechnung gestellt | 1100 Forderungen | 3xxx Ertrag |
 | Fremdwährungszuschlag, Kartengebühr | 6900 Finanzaufwand | 1029 / 1020 |
 
-Fremdwährung: in CHF buchen, und zwar mit dem Betrag, der auf dem Konto belastet wurde. Den Originalbetrag als Metadatum festhalten: `original: "USD 29.99"`. Der Zuschlag der Bank ist eine eigene Zeile auf 6900.
+Fremdwährung: immer in CHF buchen.
+- Bezahlt über Bank oder Karte: der Betrag, der tatsächlich belastet wurde. Den Originalbetrag als Metadatum festhalten (`original: "USD 29.99"`), den Zuschlag der Bank als eigene Zeile auf das Finanzaufwand-Konto.
+- Noch nicht bezahlt (Lieferantenrechnung in EUR/USD, die auf 2000 gebucht wird): mit `buechli kurs <WÄHRUNG> <DATUM> <BETRAG>` zum Monatsmittelkurs des BAZG umrechnen und `kurs: "…"` als Metadatum mitschreiben. Bei der Zahlung die Differenz zwischen gebuchtem und belastetem CHF-Betrag als Kursgewinn oder Kursverlust buchen.
+- Dieselbe Methode das ganze Jahr beibehalten.
 
 ## Korrigieren
 

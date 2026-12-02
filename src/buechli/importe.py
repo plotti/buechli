@@ -28,6 +28,8 @@ from xml.etree import ElementTree as ET
 
 from beancount.core import data
 
+from buechli.rechnungen import zahlung_zuordnen
+
 TOLERANZ_TAGE = 5
 
 
@@ -203,6 +205,8 @@ class Vorschlag:
     gegenkonto: str
     sicher: bool
     grund: str
+    rechnung: str = ""
+    zeilen: list = field(default_factory=list)  # (konto, betrag) statt einer einzelnen Gegenbuchung
 
 
 @dataclass
@@ -229,7 +233,24 @@ def finde_konto(eintraege, auszug):
                       f"{'iban' if auszug.iban else 'karte'}: \"{auszug.iban or auszug.karte}\" ergänzen.")
 
 
-def abgleichen(eintraege, auszug, konto):
+def _zahlung(b, op, sicher, grund, konten):
+    """Vorschlag für einen Zahlungseingang zu einer offenen Rechnung."""
+    forderungen = konten["forderungen"]
+    differenz = b.betrag - op.offen
+    if op.waehrung != "CHF" and differenz != 0:
+        # Fremdwährungsrechnung: Forderung ganz ausbuchen, Kursdifferenz separat
+        konto_diff = konten.get("kursgewinn") if differenz > 0 else konten.get("kursverlust")
+        zeilen = [(forderungen, -op.offen), (konto_diff or "KONTO-FEHLT", -differenz)]
+        return Vorschlag(b, forderungen, sicher, f"{grund}, Kursdifferenz {differenz}", op.nummer, zeilen)
+    if differenz < 0:
+        return Vorschlag(b, forderungen, sicher, f"{grund}, Teilzahlung, offen bleiben {-differenz}", op.nummer)
+    if differenz > 0:
+        return Vorschlag(b, forderungen, False, f"{grund}, Überzahlung um {differenz}", op.nummer)
+    return Vorschlag(b, forderungen, sicher, grund, op.nummer)
+
+
+def abgleichen(eintraege, auszug, konto, offene=None, konten=None):
+    """`offene`: offene Posten (rechnungen.offene_posten), `konten`: [konten] aus firma.toml."""
     offen_konten = [e for e in eintraege if isinstance(e, data.Open)]
     regeln = [(re.compile(str(e.meta["muster"]), re.I), e.account) for e in offen_konten if "muster" in e.meta]
     zuschlag_konto = next((e.account for e in offen_konten if e.meta.get("zuschlag") is True), None)
@@ -270,7 +291,14 @@ def abgleichen(eintraege, auszug, konto):
             gedaechtnis.append((merkmale(f"{t.payee or ''} {t.narration}"), gegen[0]))
 
     neu = []
+    offene = list(offene or [])
     for b in rest:
+        if offene and konten:
+            op, sicher, grund = zahlung_zuordnen(b.betrag, b.text, b.meta.get("referenz"), offene)
+            if op:
+                offene.remove(op)
+                neu.append(_zahlung(b, op, sicher, grund, konten))
+                continue
         regel = next((k for m, k in regeln if m.search(b.text) and k != konto), None)
         if regel:
             neu.append(Vorschlag(b, regel, True, "Muster am Konto"))
@@ -305,8 +333,12 @@ def als_beancount(abgleich, zuschlag_konto, quelle):
              f'  quelle: "{_esc(quelle)}"',
              f'  vorschlag: "{_esc(v.grund)}"']
         z += [f'  {k}: "{_esc(str(w))}"' for k, w in b.meta.items()]
+        if v.rechnung:
+            z.append(f'  rechnung: "{v.rechnung}"')
         gegen = v.gegenkonto or "KONTO-FEHLT"
-        if b.zuschlag and zuschlag_konto:
+        if v.zeilen:
+            z += [f"  {k:<50} {betrag:>10} CHF" for k, betrag in v.zeilen]
+        elif b.zuschlag and zuschlag_konto:
             z.append(f"  {gegen:<50} {-(b.betrag + b.zuschlag):>10} CHF")
             z.append(f"  {zuschlag_konto:<50} {b.zuschlag:>10} CHF")
         else:

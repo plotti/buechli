@@ -16,37 +16,53 @@ option "name_expenses" "Aufwand"
 {{JAHR}}-01-01 open Aktiven:1100-Forderungen-LL                     CHF
   name: "Forderungen aus Lieferungen und Leistungen"
 {{JAHR}}-01-01 open Aktiven:1140-Forderungen-Gesellschafter         CHF
+  name: "Forderungen gegenüber Gesellschaftern"
   beschreibung: "Was Gesellschafter der Firma schulden, z.B. private Ausgaben über die Geschäftskarte."
 {{JAHR}}-01-01 open Aktiven:1176-Verrechnungssteuer                 CHF
 {{JAHR}}-01-01 open Aktiven:1200-Vorraete                           CHF
+  name: "Vorräte"
 {{JAHR}}-01-01 open Aktiven:1300-Aktive-Rechnungsabgrenzung         CHF
+  name: "Aktive Rechnungsabgrenzungen"
 {{JAHR}}-01-01 open Aktiven:1500-Maschinen-Apparate                 CHF
+  name: "Maschinen und Apparate"
 {{JAHR}}-01-01 open Aktiven:1510-Mobiliar-Einrichtungen             CHF
+  name: "Mobiliar und Einrichtungen"
 {{JAHR}}-01-01 open Aktiven:1520-Bueromaschinen-IT                  CHF
+  name: "Büromaschinen, IT"
 {{JAHR}}-01-01 open Aktiven:1530-Fahrzeuge                          CHF
 {{JAHR}}-01-01 open Aktiven:1540-Werkzeuge-Geraete                  CHF
+  name: "Werkzeuge und Geräte"
 
 ; --- 2 Passiven ----------------------------------------------------------------
 {{JAHR}}-01-01 open Fremdkapital:2000-Verbindlichkeiten-LL          CHF
   name: "Verbindlichkeiten aus Lieferungen und Leistungen"
 {{JAHR}}-01-01 open Fremdkapital:2160-Verbindlichkeiten-Gesellschafter CHF
+  name: "Verbindlichkeiten gegenüber Gesellschaftern"
   beschreibung: "Was die Firma Gesellschaftern schuldet, z.B. privat bezahlte Geschäftsausgaben. Pro Person ein Unterkonto anlegen."
 {{JAHR}}-01-01 open Fremdkapital:2200-MWST                          CHF
 {{JAHR}}-01-01 open Fremdkapital:2206-Verrechnungssteuer            CHF
 {{JAHR}}-01-01 open Fremdkapital:2300-Passive-Rechnungsabgrenzung   CHF
+  name: "Passive Rechnungsabgrenzungen"
 {{JAHR}}-01-01 open Fremdkapital:2330-Rueckstellungen               CHF
+  name: "Rückstellungen"
 {{JAHR}}-01-01 open Fremdkapital:2450-Darlehen                      CHF
 {{JAHR}}-01-01 open Eigenkapital:2800-Stammkapital                  CHF
 {{JAHR}}-01-01 open Eigenkapital:2950-Gesetzliche-Gewinnreserve     CHF
+  name: "Gesetzliche Gewinnreserve"
 {{JAHR}}-01-01 open Eigenkapital:2970-Gewinnvortrag                 CHF
   beschreibung: "Gewinn- oder Verlustvortrag. Das Jahresergebnis wird nach der Gesellschafterversammlung hierher gebucht."
 
 ; --- 3 Ertrag ------------------------------------------------------------------
 {{JAHR}}-01-01 open Ertrag:3000-Produktionserloese                  CHF
+  name: "Produktionserlöse"
 {{JAHR}}-01-01 open Ertrag:3200-Handelserloese                      CHF
+  name: "Handelserlöse"
 {{JAHR}}-01-01 open Ertrag:3400-Dienstleistungserloese              CHF
+  name: "Dienstleistungserlöse"
 {{JAHR}}-01-01 open Ertrag:3600-Uebrige-Erloese                     CHF
+  name: "Übrige Erlöse"
 {{JAHR}}-01-01 open Ertrag:3805-Verluste-Forderungen                CHF
+  name: "Verluste aus Forderungen"
 
 ; --- 4 Material und Dienstleistungen ---------------------------------------------
 {{JAHR}}-01-01 open Aufwand:4000-Materialaufwand                    CHF
@@ -60,13 +76,17 @@ option "name_expenses" "Aufwand"
 ; --- 6 Übriger Betriebsaufwand -----------------------------------------------------
 {{JAHR}}-01-01 open Aufwand:6000-Raumaufwand                        CHF
 {{JAHR}}-01-01 open Aufwand:6100-Unterhalt-Reparaturen              CHF
+  name: "Unterhalt und Reparaturen"
 {{JAHR}}-01-01 open Aufwand:6200-Fahrzeugaufwand                    CHF
 {{JAHR}}-01-01 open Aufwand:6300-Versicherungen-Gebuehren           CHF
+  name: "Versicherungen, Gebühren, Abgaben"
 {{JAHR}}-01-01 open Aufwand:6400-Energie-Entsorgung                 CHF
+  name: "Energie und Entsorgung"
 {{JAHR}}-01-01 open Aufwand:6500-Verwaltungsaufwand                 CHF
 {{JAHR}}-01-01 open Aufwand:6570-Informatikaufwand                  CHF
 {{JAHR}}-01-01 open Aufwand:6600-Werbeaufwand                       CHF
 {{JAHR}}-01-01 open Aufwand:6700-Sonstiger-Betriebsaufwand          CHF
+  name: "Sonstiger Betriebsaufwand"
 {{JAHR}}-01-01 open Aufwand:6800-Abschreibungen                     CHF
 {{JAHR}}-01-01 open Aufwand:6900-Finanzaufwand                      CHF
   beschreibung: "Bankspesen, Kartengebühren, Fremdwährungszuschläge."
@@ -74,5 +94,8 @@ option "name_expenses" "Aufwand"
 
 ; --- 8 Betriebsfremd, ausserordentlich, Steuern -----------------------------------
 {{JAHR}}-01-01 open Aufwand:8500-Ausserordentlicher-Aufwand         CHF
+  name: "Ausserordentlicher Aufwand"
 {{JAHR}}-01-01 open Ertrag:8510-Ausserordentlicher-Ertrag           CHF
+  name: "Ausserordentlicher Ertrag"
 {{JAHR}}-01-01 open Aufwand:8900-Direkte-Steuern                    CHF
+  name: "Direkte Steuern"
