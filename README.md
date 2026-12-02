@@ -13,11 +13,12 @@ Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, e
 | `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
 | `skills/buechli-import` | PostFinance-Konto- und Karten-CSV sowie camt.053 einlesen, mit dem Journal abgleichen, Buchungen vorschlagen (feste Muster am Konto plus Gedächtnis aus früheren Buchungen), Unklares mit dir klären. Fremdwährungszuschläge werden separat gebucht. |
 | `skills/buechli-rechnungen` | QR-Rechnungen (CHF und EUR, strukturierte Adressen, RF-Referenz) schreiben, verbuchen und per E-Mail verschicken (Gmail-Entwurf, Mail-Programm oder SMTP, immer erst nach deinem OK), Serienrechnungen pro Kundensegment, wiederkehrende Rechnungen, offene Posten, Mahnungen in drei Stufen mit eigenen Texten pro Segment. Zahlungseingänge werden beim Import automatisch der Rechnung zugeordnet. |
+| `buechli telegram` | Telegram-Bot, läuft ohne Server: Fotos und PDFs von Belegen einwerfen (landen in `eingang/belege/`), `/offen`, `/fehlt`, `/saldo`, und Fragen in normaler Sprache, die Claude Code im Firmenordner beantwortet – nur lesend. |
 | `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
 | `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
 | `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Abschlusspaket für Treuhänder und Steuererklärung (PDF, Excel mit Kontoblättern, Belege als ZIP), Jahr sperren. |
 | `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
-| `buechli` (Python) | `pruefen`, `import`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
+| `buechli` (Python) | `pruefen`, `import`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand`, `telegram`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
 | `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
 
 ## Installation
@@ -76,11 +77,21 @@ MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Pr
 
 Was Nutzerinnen und Nutzer an bexio schätzen und was sie stört, steht in [docs/recherche-bexio.md](docs/recherche-bexio.md) (Auswertung von rund 580 Bewertungen und Diskussionen, Dezember 2026).
 
+## Telegram-Bot
+
+1. In Telegram @BotFather öffnen, `/newbot`, Token kopieren.
+2. Token in den Schlüsselbund: `security add-generic-password -s buechli-telegram -a bot -w`
+3. Im Firmenordner `buechli telegram` starten und dem Bot `/start` schreiben. Er nennt die Chat-ID.
+4. ID in `firma.toml` unter `[telegram] erlaubt = [...]` eintragen, neu starten.
+
+Fremde Chats bekommen nur ihre ID genannt, sonst nichts. Für eine Gruppe mit dem Bot bei @BotFather `/setprivacy` auf «Disable» stellen, sonst sieht er keine Fotos. Gebucht wird nicht über Telegram: Fragen beantwortet Claude nur lesend, die Belege im Eingang verarbeitet der Skill `buechli-belege` am Rechner.
+
 ## Geplant
 
 - Offerten, die sich in eine Rechnung umwandeln lassen
 - Lesezugang für Treuhänder
-- Belegerfassung per Handy (Foto in einen Eingangsordner)
+- Den Bot als Dienst im Hintergrund starten (launchd)
+- Belege per E-Mail einwerfen (IMAP)
 
 ## Lizenz
 

@@ -9,6 +9,7 @@
     buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
     buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
     buechli versand NUMMER        Rechnung/Mahnung mailen: --eml (Entwurf), --gmail (JSON), --smtp --senden
+    buechli telegram              Telegram-Bot: Belege einwerfen, Stand abfragen, Fragen stellen
     buechli kurs WAEHRUNG [DATUM] Monatsmittelkurs des BAZG (wird in journal/kurse.beancount festgehalten)
     buechli paket JAHR            Abschlusspaket für Treuhänder: PDF, Excel, Belege als ZIP
     buechli ansehen               Fava im Browser starten
@@ -344,6 +345,16 @@ def cmd_versand(args):
     return 0
 
 
+def cmd_telegram(args):
+    from buechli import telegram
+
+    try:
+        telegram.laufen(Path.cwd())
+    except KeyboardInterrupt:
+        print("\nBot angehalten.")
+    return 0
+
+
 def cmd_kurs(args):
     from buechli import kurse
 
@@ -435,6 +446,8 @@ def main():
     s.add_argument("--senden", action="store_true", help="mit --smtp: wirklich senden")
     s.add_argument("--kennung", help="mit --erledigt: Message-ID o.ä.")
     s.set_defaults(f=cmd_versand)
+    s = sub.add_parser("telegram", help="Telegram-Bot starten")
+    s.set_defaults(f=cmd_telegram)
     s = sub.add_parser("kurs", help="Monatsmittelkurs BAZG")
     s.add_argument("waehrung")
     s.add_argument("datum", nargs="?")

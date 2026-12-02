@@ -1,13 +1,23 @@
 ---
 name: buechli-belege
-description: Fehlende Belege zu Buchungen im buechli-Journal suchen, ablegen, benennen und verknüpfen. Verwenden, wenn Belege, Quittungen oder Rechnungen fehlen, gesucht, zugeordnet oder abgelegt werden sollen, oder wenn neue PDFs im Downloads-Ordner oder im Postfach liegen.
+description: Fehlende Belege zu Buchungen im buechli-Journal suchen, ablegen, benennen und verknüpfen. Verwenden, wenn Belege, Quittungen oder Rechnungen fehlen, gesucht, zugeordnet oder abgelegt werden sollen, oder wenn neue PDFs im Downloads-Ordner, im Postfach oder per Telegram in eingang/belege/ liegen ("Eingang abarbeiten").
 ---
 
 # Belege
 
 Grundsatz aus dem Obligationenrecht: keine Buchung ohne Beleg. Ein Beleg ist eine Rechnung, Quittung, Bestätigung oder ein Eigenbeleg.
 
-## Ablauf
+## Eingang abarbeiten
+
+Belege, die per Telegram-Bot (`buechli telegram`) oder von Hand eingeworfen wurden, liegen in `eingang/belege/`. Neben jeder Datei steht eine `.txt` mit Absender, Zeit und Notiz.
+
+1. Jede Datei anschauen. Fotos und PDFs kannst du direkt lesen: Händler, Datum, Betrag, Währung herausschreiben. Die Notiz sagt oft, wofür es war.
+2. Passende Buchung suchen: gleicher Betrag, Datum ±5 Tage (bei Karten zählt das Einkaufsdatum `einkauf:`). Gibt es sie, Beleg ablegen und verknüpfen (Schritte 4–5 unten).
+3. Gibt es noch keine Buchung (z.B. bar oder privat bezahlt): eine Buchung vorschlagen und mit dem Menschen klären (Skill `buechli-buchen`). Privat bezahlt → an das Kontokorrent der Person, die den Beleg geschickt hat.
+4. Unleserlich oder unklar: liegen lassen und dem Menschen sagen, was fehlt.
+5. Erledigte Dateien samt `.txt` aus `eingang/belege/` entfernen, wenn der Beleg unter `belege/<JAHR>/` liegt.
+
+## Ablauf (fehlende Belege suchen)
 
 1. **Liste holen:** `buechli pruefen <JAHR> --offen` zeigt Buchungen ohne Beleg. Mit den grössten Beträgen anfangen.
 2. **Suchen**, in dieser Reihenfolge:

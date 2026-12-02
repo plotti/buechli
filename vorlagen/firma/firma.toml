@@ -39,6 +39,11 @@ gruss = "Freundliche Grüsse"
 # smtp_port = 587
 # smtp_benutzer = ""
 
+[telegram]
+# Chat-IDs, die den Bot benutzen dürfen (der Bot nennt sie auf /start). Gruppen-IDs sind negativ.
+erlaubt = []
+agent = true          # Fragen in normaler Sprache an Claude Code weitergeben (nur lesend)
+
 [mahnung]
 frist_tage = 10          # neue Zahlungsfrist ab Mahndatum
 abstand_tage = 14        # frühestens so viele Tage nach der letzten Mahnung
