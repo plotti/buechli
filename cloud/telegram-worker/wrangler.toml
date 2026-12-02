@@ -6,7 +6,7 @@ compatibility_date = "2026-11-01"
 # Buchhaltungs-Repo (privat), in das die Belege kommen
 GITHUB_REPO = "plotti/maschinenraum-buchhaltung"
 # Chat-IDs, die den Bot benutzen dürfen, kommagetrennt (der Bot nennt sie auf /start)
-ERLAUBT = ""
+ERLAUBT = "1162737291"
 
 [observability]
 enabled = true
