@@ -355,6 +355,50 @@ def cmd_telegram(args):
     return 0
 
 
+def cmd_stand(args):
+    """Kurzer Stand als JSON (für Telegram-Worker und andere Anzeigen)."""
+    from beancount.core import data as bdata
+
+    from buechli.journal import kontonamen
+
+    ordner = Path.cwd()
+    eintraege, optionen = laden_ohne_fehler(ordner)
+    namen = kontonamen(eintraege)
+    heute = date.today()
+    alle = list(buchungen(eintraege))
+    letzte = max((t.date for t in alle), default=None)
+    s = salden(eintraege, heute)
+    konten = [e.account for e in eintraege if isinstance(e, bdata.Open) and ("iban" in e.meta or "karte" in e.meta)]
+    gesellschafter = [e.account for e in eintraege if isinstance(e, bdata.Open)
+                      and kontonummer(e.account) in ("2090", "2091", "1140", "2160")]
+    jahr = letzte.year if letzte else heute.year
+    ohne = [t for t in buchungen(eintraege, jahr) if not belege_von(t) and not t.meta.get("beleg-nr")
+            and "Saldovortrag" not in (t.narration or "")]
+    ohne.sort(key=lambda t: -max(abs(p.units.number) for p in t.postings))
+
+    def betrag(t):
+        return float(max(abs(p.units.number) for p in t.postings))
+
+    offen = []
+    if (ordner / "firma.toml").exists():
+        from buechli.firma import lade_firma
+        from buechli.rechnungen import offene_posten
+        offen = [{"nummer": o.nummer, "kunde": o.name, "offen": float(o.offen), "faellig": o.faellig.isoformat(),
+                  "mahnstufe": o.mahnstufe} for o in offene_posten(ordner, eintraege, lade_firma(ordner))]
+    stand = {
+        "firma": optionen.get("title", ""),
+        "letzte_buchung": letzte.isoformat() if letzte else None,
+        "saldo": [{"konto": kontonummer(k), "name": namen.get(k, k), "betrag": float(s.get(k, 0))}
+                  for k in konten + gesellschafter],
+        "offen": offen,
+        "ohne_beleg": {"jahr": jahr, "anzahl": len(ohne),
+                       "groesste": [{"datum": t.date.isoformat(), "text": t.narration[:60], "betrag": betrag(t)}
+                                    for t in ohne[:10]]},
+    }
+    print(json.dumps(stand, ensure_ascii=False, indent=1))
+    return 0
+
+
 def cmd_kurs(args):
     from buechli import kurse
 
@@ -446,6 +490,8 @@ def main():
     s.add_argument("--senden", action="store_true", help="mit --smtp: wirklich senden")
     s.add_argument("--kennung", help="mit --erledigt: Message-ID o.ä.")
     s.set_defaults(f=cmd_versand)
+    s = sub.add_parser("stand", help="Kurzer Stand als JSON (Saldo, offene Rechnungen, fehlende Belege)")
+    s.set_defaults(f=cmd_stand)
     s = sub.add_parser("telegram", help="Telegram-Bot starten")
     s.set_defaults(f=cmd_telegram)
     s = sub.add_parser("kurs", help="Monatsmittelkurs BAZG")
