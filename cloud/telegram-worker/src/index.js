@@ -1,0 +1,165 @@
+// buechli Telegram-Worker (Cloudflare Workers, gratis Stufe reicht).
+//
+// Telegram schickt jede Nachricht per Webhook hierher. Der Worker
+//   - legt Fotos und PDFs sofort in eingang/belege/ des Buchhaltungs-Repos (GitHub)
+//   - beantwortet /start, /id und /eingang selbst
+//   - gibt alles andere (Fragen, /offen, /fehlt, /saldo) an eine Claude-Code-Routine weiter,
+//     die im Repo mit buechli nachschaut und per Telegram antwortet.
+//
+// Secrets (wrangler secret put …): TELEGRAM_TOKEN, WEBHOOK_SECRET, GITHUB_TOKEN, ROUTINE_URL, ROUTINE_TOKEN
+// Variablen (wrangler.toml [vars]): GITHUB_REPO, ERLAUBT (Chat-IDs, kommagetrennt)
+
+const TG = "https://api.telegram.org";
+const HILFE =
+  "Schick mir Fotos oder PDFs von Quittungen und Rechnungen, ich lege sie in den Eingang. " +
+  "Ein Satz dazu (Bildtext) hilft beim Zuordnen, z.B. «Schrauben für die Carts».\n\n" +
+  "/offen – offene Rechnungen\n/fehlt – Buchungen ohne Beleg\n/saldo – Bank und Karte\n" +
+  "/eingang – Belege, die noch nicht zugeordnet sind\n\nAndere Fragen beantworte ich auch, das dauert etwa eine Minute.";
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (req.method !== "POST" || url.pathname !== "/telegram") {
+      return new Response("buechli telegram worker", { status: 200 });
+    }
+    if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
+      return new Response("nicht erlaubt", { status: 401 });
+    }
+    const update = await req.json();
+    // Telegram sofort bestätigen, die Arbeit läuft im Hintergrund weiter
+    ctx.waitUntil(verarbeite(update, env).catch((e) => console.error("Fehler:", e.stack || e)));
+    return new Response("ok");
+  },
+};
+
+async function tg(env, methode, werte) {
+  const r = await fetch(`${TG}/bot${env.TELEGRAM_TOKEN}/${methode}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(werte),
+  });
+  const d = await r.json();
+  if (!d.ok) throw new Error(`Telegram ${methode}: ${d.description}`);
+  return d.result;
+}
+
+const senden = (env, chat, text) => tg(env, "sendMessage", { chat_id: chat, text: text.slice(0, 4000) });
+
+function erlaubt(env, chat) {
+  return (env.ERLAUBT || "").split(",").map((s) => s.trim()).filter(Boolean).includes(String(chat));
+}
+
+async function github(env, pfad, init = {}) {
+  const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/contents/${pfad}`, {
+    ...init,
+    headers: {
+      authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      accept: "application/vnd.github+json",
+      "user-agent": "buechli-telegram-worker",
+      ...(init.headers || {}),
+    },
+  });
+  if (!r.ok && r.status !== 404) throw new Error(`GitHub ${r.status}: ${await r.text()}`);
+  return r.status === 404 ? null : r.json();
+}
+
+function base64(bytes) {
+  let s = "";
+  const u = new Uint8Array(bytes);
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function zeitstempel(unix) {
+  // Ortszeit Zürich für den Dateinamen, z.B. 2026-12-02_140500
+  const teile = Object.fromEntries(
+    new Intl.DateTimeFormat("de-CH", {
+      timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+    }).formatToParts(new Date(unix * 1000)).map((p) => [p.type, p.value]),
+  );
+  return {
+    datei: `${teile.year}-${teile.month}-${teile.day}_${teile.hour}${teile.minute}${teile.second}`,
+    lesbar: `${teile.day}.${teile.month}.${teile.year} ${teile.hour}:${teile.minute}`,
+  };
+}
+
+const sauber = (s) => s.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "beleg";
+
+async function belegAblegen(env, n) {
+  const chat = n.chat.id;
+  const datei = n.photo
+    ? { id: n.photo[n.photo.length - 1].file_id, name: `foto-${n.message_id}.jpg` }
+    : { id: n.document.file_id, name: n.document.file_name || `datei-${n.message_id}` };
+  const info = await tg(env, "getFile", { file_id: datei.id });
+  const roh = await fetch(`${TG}/file/bot${env.TELEGRAM_TOKEN}/${info.file_path}`);
+  if (!roh.ok) throw new Error(`Download ${roh.status}`);
+  const bytes = await roh.arrayBuffer();
+  const von = sauber(n.from?.first_name || "unbekannt");
+  const z = zeitstempel(n.date);
+  let name = `${z.datei}_${von}_${sauber(datei.name)}`;
+  if (!/\.[A-Za-z0-9]+$/.test(name) && /\.[A-Za-z0-9]+$/.test(info.file_path)) name += info.file_path.match(/\.[A-Za-z0-9]+$/)[0];
+  const pfad = `eingang/belege/${name}`;
+  const notiz = n.caption || "";
+  await github(env, pfad, {
+    method: "PUT",
+    body: JSON.stringify({ message: `Beleg per Telegram von ${n.from?.first_name || "?"}`, content: base64(bytes) }),
+  });
+  await github(env, `${pfad}.txt`, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `Notiz zum Beleg ${name}`,
+      content: btoa(unescape(encodeURIComponent(`von: ${n.from?.first_name || ""}\nam: ${z.lesbar}\nnotiz: ${notiz}\n`))),
+    }),
+  });
+  await senden(env, chat, `Beleg abgelegt (${Math.round(bytes.byteLength / 1024)} KB).` +
+    (notiz ? "" : " Tipp: ein Satz dazu, wofür es war, hilft beim Zuordnen."));
+}
+
+async function eingang(env) {
+  const liste = (await github(env, "eingang/belege")) || [];
+  const belege = liste.filter((d) => d.type === "file" && !d.name.endsWith(".txt") && !d.name.startsWith("."));
+  if (!belege.length) return "Der Eingang ist leer.";
+  return `${belege.length} Belege warten auf Zuordnung:\n` + belege.slice(-15).map((d) => d.name).join("\n");
+}
+
+async function anRoutine(env, n, text) {
+  const r = await fetch(env.ROUTINE_URL, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.ROUTINE_TOKEN}`,
+      "anthropic-beta": "experimental-cc-routine-2026-04-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ text: JSON.stringify({ chat_id: n.chat.id, von: n.from?.first_name || "", frage: text }) }),
+  });
+  if (!r.ok) throw new Error(`Routine ${r.status}: ${await r.text()}`);
+}
+
+async function verarbeite(update, env) {
+  const n = update.message;
+  if (!n) return;
+  const chat = n.chat.id;
+  const text = (n.text || "").trim();
+  const befehl = text.startsWith("/") ? text.split(/\s/)[0].split("@")[0].toLowerCase() : "";
+
+  if (!erlaubt(env, chat)) {
+    console.log(`Nicht freigeschalteter Chat ${chat} (${n.from?.first_name || "?"})`);
+    if (befehl === "/start" || befehl === "/id") {
+      await senden(env, chat, `Dieser Chat ist noch nicht freigeschaltet. Chat-ID: ${chat}`);
+    }
+    return;
+  }
+  try {
+    if (n.photo || n.document) return await belegAblegen(env, n);
+    if (befehl === "/start" || befehl === "/hilfe" || befehl === "/help") return await senden(env, chat, HILFE);
+    if (befehl === "/id") return await senden(env, chat, `Chat-ID: ${chat}`);
+    if (befehl === "/eingang") return await senden(env, chat, await eingang(env));
+    if (!text) return;
+    await senden(env, chat, "Moment, ich schaue in der Buchhaltung nach …");
+    await anRoutine(env, n, text);
+  } catch (e) {
+    console.error(e.stack || e);
+    await senden(env, chat, `Das hat nicht geklappt: ${String(e.message || e).slice(0, 200)}`);
+  }
+}

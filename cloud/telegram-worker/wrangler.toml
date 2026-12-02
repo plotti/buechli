@@ -1,0 +1,12 @@
+name = "buechli-telegram"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Buchhaltungs-Repo (privat), in das die Belege kommen
+GITHUB_REPO = "plotti/maschinenraum-buchhaltung"
+# Chat-IDs, die den Bot benutzen dürfen, kommagetrennt (der Bot nennt sie auf /start)
+ERLAUBT = ""
+
+[observability]
+enabled = true
