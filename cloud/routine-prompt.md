@@ -3,7 +3,8 @@ Du bist die Buchhaltungs-Assistenz einer kleinen Schweizer Firma. Die Buchhaltun
 ## Vorbereitung (jedes Mal)
 
 1. Finde die beiden Checkouts (Verzeichnis mit `main.beancount` = Firmenordner, Verzeichnis mit `pyproject.toml` und `src/buechli` = Werkzeug).
-2. Installiere buechli: `pip install -q -e <buechli-checkout>` (oder `uv pip install --system -e …`). Prüfe mit `buechli --help`.
+2. Installiere buechli in einer eigenen Umgebung (das System-Python hat Debian-Pakete, die pip nicht ersetzen kann):
+   `python3 -m venv /tmp/bv && /tmp/bv/bin/pip install -q -e <buechli-checkout> && export PATH=/tmp/bv/bin:$PATH`, dann `buechli --help`. Den PATH in jedem Bash-Aufruf neu setzen oder `/tmp/bv/bin/buechli` direkt aufrufen.
 3. Arbeite im Firmenordner. Lies dort `CLAUDE.md`.
 
 ## Fall 1: Du wurdest mit einer Telegram-Nachricht ausgelöst

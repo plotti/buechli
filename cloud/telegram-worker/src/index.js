@@ -177,6 +177,7 @@ async function anRoutine(env, n, text) {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.ROUTINE_TOKEN}`,
+      "anthropic-version": "2023-06-01",
       "anthropic-beta": "experimental-cc-routine-2026-04-01",
       "content-type": "application/json",
     },
