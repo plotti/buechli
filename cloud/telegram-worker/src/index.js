@@ -123,6 +123,54 @@ async function eingang(env) {
   return `${belege.length} Belege warten auf Zuordnung:\n` + belege.slice(-15).map((d) => d.name).join("\n");
 }
 
+// --- Stand aus stand.json (wird bei jedem Push von einer GitHub Action mit buechli berechnet) ---
+
+const chf = (x) => {
+  const [g, r] = Math.abs(x).toFixed(2).split(".");
+  return `${x < 0 ? "-" : ""}${g.replace(/\B(?=(\d{3})+(?!\d))/g, "'")}.${r}`;
+};
+const datum = (iso) => iso.split("-").reverse().join(".");
+
+async function stand(env) {
+  const d = await github(env, "stand.json");
+  if (!d) throw new Error("stand.json fehlt noch im Repo");
+  return JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g, "")))));
+}
+
+const GESELLSCHAFTER = new Set(["2090", "2091", "1140", "2160"]);
+
+function textSaldo(s) {
+  const zeilen = [];
+  for (const k of s.saldo) {
+    if (!GESELLSCHAFTER.has(k.konto)) {
+      zeilen.push(`${k.name}: CHF ${chf(k.betrag)}`);
+    } else if (Math.abs(k.betrag) >= 0.005) {
+      const wer = k.name.replace(/^Kred\.\s*/, "");
+      zeilen.push(k.betrag > 0 ? `${wer} schuldet der Firma CHF ${chf(k.betrag)}`
+                               : `Die Firma schuldet ${wer} CHF ${chf(-k.betrag)}`);
+    }
+  }
+  return zeilen.join("\n") + `\n\nStand Buchhaltung, letzte Buchung ${datum(s.letzte_buchung)}`;
+}
+
+function textOffen(s) {
+  if (!s.offen.length) return "Keine offenen Rechnungen.";
+  const heute = new Date().toISOString().slice(0, 10);
+  const zeilen = s.offen.map((o) => `${o.nummer} ${o.kunde}: CHF ${chf(o.offen)}, ` +
+    (o.faellig < heute ? `überfällig seit ${datum(o.faellig)}` : `fällig ${datum(o.faellig)}`) +
+    (o.mahnstufe ? `, ${o.mahnstufe}. Mahnung` : ""));
+  const total = s.offen.reduce((a, o) => a + o.offen, 0);
+  return zeilen.join("\n") + `\nTotal CHF ${chf(total)}`;
+}
+
+function textFehlt(s) {
+  const o = s.ohne_beleg;
+  if (!o.anzahl) return `${o.jahr}: Alle Buchungen haben einen Beleg.`;
+  return `${o.jahr}: ${o.anzahl} Buchungen ohne Beleg. Die grössten:\n` +
+    o.groesste.map((t) => `${datum(t.datum).slice(0, 6)} CHF ${chf(t.betrag)}  ${t.text}`).join("\n") +
+    "\n\nSchick mir die Quittung als Foto, dann ordne ich sie zu.";
+}
+
 async function anRoutine(env, n, text) {
   const r = await fetch(env.ROUTINE_URL, {
     method: "POST",
@@ -155,10 +203,14 @@ async function verarbeite(update, env) {
     if (befehl === "/start" || befehl === "/hilfe" || befehl === "/help") return await senden(env, chat, HILFE);
     if (befehl === "/id") return await senden(env, chat, `Chat-ID: ${chat}`);
     if (befehl === "/eingang") return await senden(env, chat, await eingang(env));
+    if (befehl === "/saldo") return await senden(env, chat, textSaldo(await stand(env)));
+    if (befehl === "/offen") return await senden(env, chat, textOffen(await stand(env)));
+    if (befehl === "/fehlt") return await senden(env, chat, textFehlt(await stand(env)));
     if (!text) return;
     if (!env.ROUTINE_URL || !env.ROUTINE_TOKEN) {
-      return await senden(env, chat, "Fragen und /offen, /fehlt, /saldo kann ich noch nicht beantworten: " +
-        "Die Claude-Routine dafür ist noch nicht eingerichtet. Belege nehme ich aber schon an.");
+      return await senden(env, chat, "Fragen in normaler Sprache kann ich noch nicht beantworten, " +
+        "die Claude-Routine dafür ist noch nicht eingerichtet. Was schon geht: Belege schicken, " +
+        "/saldo, /offen, /fehlt, /eingang.");
     }
     await senden(env, chat, "Moment, ich schaue in der Buchhaltung nach …");
     await anRoutine(env, n, text);
