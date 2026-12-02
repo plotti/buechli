@@ -8,6 +8,7 @@
     buechli wiederkehrend         fällige wiederkehrende Rechnungen anzeigen (--erstellen)
     buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
     buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
+    buechli versand NUMMER        Rechnung/Mahnung mailen: --eml (Entwurf), --gmail (JSON), --smtp --senden
     buechli kurs WAEHRUNG [DATUM] Monatsmittelkurs des BAZG (wird in journal/kurse.beancount festgehalten)
     buechli paket JAHR            Abschlusspaket für Treuhänder: PDF, Excel, Belege als ZIP
     buechli ansehen               Fava im Browser starten
@@ -278,12 +279,16 @@ def cmd_offen(args):
         print("Keine offenen Rechnungen.")
         return 0
     heute = date.today()
+    from buechli.versand import versendet
+    gesendet = versendet(ordner)
     print(f"{'Rechnung':<13} {'Kunde':<28} {'fällig':>10} {'offen CHF':>11}  Stand")
     for op in posten:
         tage = (heute - op.faellig).days
         stand = f"{tage} Tage überfällig" if tage > 0 else "nicht fällig"
         if op.mahnstufe:
             stand += f", {op.mahnstufe}. Mahnung am {op.letzte_mahnung:%d.%m.%Y}"
+        if (op.nummer, "rechnung") not in gesendet:
+            stand += ", nicht verschickt"
         if rechnungen.mahnbar(op, firma, heute):
             stand += "  → mahnbar"
         print(f"{op.nummer:<13} {op.name[:28]:<28} {op.faellig:%d.%m.%Y} {chf(op.offen):>11}  {stand}")
@@ -299,6 +304,43 @@ def cmd_mahnung(args):
     stufe, pfad, total, op = rechnungen.mahne(ordner, eintraege, _firma(ordner), args.nummer, trotzdem=args.trotzdem)
     print(f"{stufe}. Mahnung für {op.nummer} ({op.name}), zu bezahlen {op.waehrung} {chf(total)}: "
           f"{pfad.relative_to(ordner)}")
+    return 0
+
+
+def cmd_versand(args):
+    from buechli import versand
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    firma = _firma(ordner)
+    if args.erledigt:
+        m = versand.baue_mail(ordner, eintraege, firma, args.nummer, args.mahnung, args.an)
+        versand.protokolliere(ordner, m, args.erledigt, args.kennung or "")
+        print(f"Festgehalten: {m.nummer} ({m.art}) an {m.an} über {args.erledigt}.")
+        return 0
+    m = versand.baue_mail(ordner, eintraege, firma, args.nummer, args.mahnung, args.an)
+    if args.gmail:
+        print(json.dumps(versand.gmail_json(m), ensure_ascii=False))
+        return 0
+    print(f"An:      {m.an}" + (f"   (Kopie an {m.kopie})" if m.kopie else ""))
+    print(f"Betreff: {m.betreff}")
+    print(f"Anhang:  {m.anhang.relative_to(ordner)} ({m.anhang.stat().st_size // 1024} KB)")
+    print()
+    print(m.text)
+    frueher = versand.versendet(ordner).get((m.nummer, m.art))
+    if frueher:
+        print(f"\nAchtung: schon verschickt am {frueher['zeit']} an {frueher['an']} ({frueher['kanal']}).")
+    if args.eml:
+        ziel = versand.schreibe_eml(ordner, m, firma)
+        print(f"\nEntwurf: {ziel.relative_to(ordner)}  (öffnen mit: open {ziel.relative_to(ordner)})")
+        print(f"Nach dem Senden: buechli versand {m.nummer}{' --mahnung' if args.mahnung else ''} --erledigt mail")
+    elif args.smtp:
+        if not args.senden:
+            print("\nNoch nicht gesendet. Mit --senden wirklich verschicken.")
+            return 0
+        kennung = versand.sende_smtp(m, firma)
+        versand.protokolliere(ordner, m, "smtp", kennung)
+        print(f"\nGesendet und festgehalten ({kennung}).")
     return 0
 
 
@@ -381,6 +423,18 @@ def main():
     s.add_argument("nummer")
     s.add_argument("--trotzdem", action="store_true", help="auch wenn noch nicht mahnbar")
     s.set_defaults(f=cmd_mahnung)
+    s = sub.add_parser("versand", help="Rechnung oder Mahnung per E-Mail")
+    s.add_argument("nummer")
+    s.add_argument("--mahnung", action="store_true", help="die letzte Mahnung statt der Rechnung")
+    s.add_argument("--an", help="andere Empfängeradresse als in kunden.toml")
+    weg = s.add_mutually_exclusive_group()
+    weg.add_argument("--eml", action="store_true", help="Entwurf als .eml für Apple Mail/Outlook")
+    weg.add_argument("--gmail", action="store_true", help="JSON mit Anhang für den Gmail-Connector")
+    weg.add_argument("--smtp", action="store_true", help="über SMTP aus firma.toml")
+    weg.add_argument("--erledigt", metavar="KANAL", help="Versand festhalten, z.B. --erledigt gmail")
+    s.add_argument("--senden", action="store_true", help="mit --smtp: wirklich senden")
+    s.add_argument("--kennung", help="mit --erledigt: Message-ID o.ä.")
+    s.set_defaults(f=cmd_versand)
     s = sub.add_parser("kurs", help="Monatsmittelkurs BAZG")
     s.add_argument("waehrung")
     s.add_argument("datum", nargs="?")

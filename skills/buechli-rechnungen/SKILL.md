@@ -1,6 +1,6 @@
 ---
 name: buechli-rechnungen
-description: QR-Rechnungen mit buechli schreiben, verbuchen und nachverfolgen - einzelne Rechnungen, Serienrechnungen (z.B. an alle Vereinsmitglieder), wiederkehrende Rechnungen (Miete, Abo, Wartung), offene Posten und Mahnungen. Verwenden bei "Rechnung schreiben/stellen", "Offerte in Rechnung umwandeln", "wer hat noch nicht bezahlt", "offene Rechnungen", "mahnen", "Mahnung", "Rechnung jeden Monat", "Mitgliederbeiträge verrechnen".
+description: QR-Rechnungen mit buechli schreiben, verbuchen, per E-Mail verschicken und nachverfolgen - einzelne Rechnungen, Serienrechnungen (z.B. an alle Vereinsmitglieder), wiederkehrende Rechnungen (Miete, Abo, Wartung), offene Posten und Mahnungen. Verwenden bei "Rechnung schreiben/stellen", "Offerte in Rechnung umwandeln", "wer hat noch nicht bezahlt", "offene Rechnungen", "mahnen", "Mahnung", "Rechnung jeden Monat", "Mitgliederbeiträge verrechnen".
 ---
 
 # Rechnungen
@@ -29,7 +29,20 @@ Arbeitsordner ist der Firmenordner mit `main.beancount`. Voraussetzung: `firma.t
    Preise und Texte nie erfinden. Was fehlt, fragst du nach. Frühere Rechnungen an denselben Kunden (`rechnungen/*/*.toml`) sind gute Vorlagen.
 3. **Vorschau:** `buechli rechnung eingang/rechnung-<kunde>.toml --vorschau` legt ein PDF nach `eingang/`. Dem Menschen Positionen, Total und Fälligkeit zeigen und bestätigen lassen.
 4. **Erstellen:** `buechli rechnung eingang/rechnung-<kunde>.toml`. Das vergibt die nächste Nummer, legt `rechnungen/<JAHR>/<NUMMER>.pdf` und `.toml` ab, bucht «Forderungen an Ertrag» mit QR-Referenz und Fälligkeit und löscht den Entwurf.
-5. `buechli pruefen`, committen («Rechnung R-2026-007 an …»). Das PDF verschickt der Mensch selbst. Mit einem E-Mail-Werkzeug höchstens einen Entwurf vorbereiten, nie selbst senden.
+5. `buechli pruefen`, committen («Rechnung R-2026-007 an …»).
+6. Verschicken: siehe unten.
+
+## Verschicken
+
+Eine Rechnung verlässt die Firma. Deshalb gilt: **erst zeigen, dann auf ein ausdrückliches OK warten, dann senden.** Ein OK gilt für die Rechnungen, die du gezeigt hast, nicht für spätere.
+
+1. `buechli versand <NUMMER>` (bzw. `--mahnung` für die letzte Mahnung) zeigt Empfänger, Betreff, Text und Anhang. Fehlt die Adresse, nachfragen und in `kunden.toml` als `email` eintragen. Meldet der Befehl «schon verschickt», nicht noch einmal senden, ohne nachzufragen.
+2. Dem Menschen zeigen und fragen, über welchen Weg:
+   - **Gmail** (wenn der Gmail-Connector verfügbar ist): `buechli versand <NUMMER> --gmail` liefert JSON mit `to`, `bcc`, `subject`, `body` und dem PDF als Base64. Damit einen **Entwurf** anlegen (`create_draft`). Erst nach dem OK den Entwurf senden (`send_message` mit `draftId`). Danach `buechli versand <NUMMER> --erledigt gmail --kennung <message-id>`.
+   - **Mail-Programm:** `buechli versand <NUMMER> --eml` legt einen Entwurf nach `eingang/`, `open eingang/mail-….eml` öffnet ihn in Apple Mail oder Outlook. Der Mensch sendet selbst und sagt Bescheid, dann `--erledigt mail`.
+   - **SMTP** (wenn `[versand]` in `firma.toml` einen `smtp_host` hat): `buechli versand <NUMMER> --smtp --senden`. Protokolliert selbst.
+3. Bei mehreren Rechnungen (Serie, wiederkehrend): die Liste mit Empfängern und Beträgen zeigen und ein OK für genau diese Liste einholen.
+4. `buechli offen` zeigt «nicht verschickt» bei Rechnungen ohne Eintrag in `rechnungen/versand.tsv`.
 
 Fremdwährung: Rechnungen in EUR werden zum Monatsmittelkurs des BAZG in CHF gebucht (`buechli kurs`). Den Originalbetrag hält die Buchung fest. Kommt die Zahlung, bucht der Import die Kursdifferenz separat.
 
@@ -56,4 +69,5 @@ Vorlage unter `rechnungen/wiederkehrend/<name>.toml` mit `intervall` (monatlich,
 1. `buechli offen`, die mahnbaren dem Menschen zeigen. Nachfragen, ob es Gründe gibt, nicht zu mahnen (Absprache, Reklamation).
 2. `buechli mahnung <NUMMER>` erstellt die nächste Stufe (Zahlungserinnerung, 2. Mahnung, letzte Mahnung) als PDF mit QR-Zahlteil und neuer Frist. Mahngebühren aus `firma.toml` werden verbucht. Texte lassen sich pro Kundensegment in `firma.toml` anpassen.
 3. `--trotzdem` nur, wenn der Mensch es ausdrücklich will.
-4. Nach der letzten Mahnung: nicht selbst eskalieren. Betreibung entscheidet der Mensch.
+4. Verschicken wie eine Rechnung, mit `buechli versand <NUMMER> --mahnung` (siehe «Verschicken»).
+5. Nach der letzten Mahnung: nicht selbst eskalieren. Betreibung entscheidet der Mensch.

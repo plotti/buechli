@@ -1,6 +1,7 @@
 """PDF-Ausgabe: Rechnung und Mahnung mit QR-Zahlteil, Jahresrechnung, Journal."""
 
 import io
+import re
 from decimal import Decimal
 
 from qrbill import QRBill
@@ -30,7 +31,9 @@ def qr_zahlteil(firma, kunde, betrag, waehrung, referenz, mitteilung):
                   additional_information=mitteilung[:140], language="de")
     svg = io.StringIO()
     bill.as_svg(svg)
-    return svg2rlg(io.BytesIO(svg.getvalue().encode()))
+    # Standardschrift Helvetica statt eingebetteter TrueType-Schrift: das PDF wird ~6x kleiner (gut für E-Mail)
+    text = re.sub(r'font-family="[^"]*"', 'font-family="Helvetica"', svg.getvalue())
+    return svg2rlg(io.BytesIO(text.encode()))
 
 
 def _briefkopf(c, firma, kunde, datum):
@@ -70,7 +73,7 @@ def _qr_unten(c, zahlteil, y_inhalt):
 def rechnung_pdf(ziel, firma, kunde, r):
     """r: dict mit nummer, datum, faellig, titel, positionen[(text, menge, preis, betrag)], total, waehrung,
     referenz, frist."""
-    c = canvas.Canvas(str(ziel), pagesize=A4)
+    c = canvas.Canvas(str(ziel), pagesize=A4, pageCompression=1)
     c.setTitle(f"Rechnung {r['nummer']}")
     c.setAuthor(firma["firma"]["name"])
     _briefkopf(c, firma, kunde, r["datum"])
@@ -132,7 +135,7 @@ def rechnung_pdf(ziel, firma, kunde, r):
 
 def mahnung_pdf(ziel, firma, kunde, m):
     """m: dict mit stufe, titel, text, datum, nummer, rechnungsdatum, offen, gebuehr, total, waehrung, referenz, frist."""
-    c = canvas.Canvas(str(ziel), pagesize=A4)
+    c = canvas.Canvas(str(ziel), pagesize=A4, pageCompression=1)
     c.setTitle(f"{m['titel']} {m['nummer']}")
     c.setAuthor(firma["firma"]["name"])
     _briefkopf(c, firma, kunde, m["datum"])

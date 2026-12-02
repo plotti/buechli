@@ -29,6 +29,16 @@ einleitung = "Wir danken für Ihren Auftrag und stellen Ihnen in Rechnung:"
 schluss = "Zahlbar innert {frist} Tagen, bis {faellig}. Besten Dank."
 gruss = "Freundliche Grüsse"
 
+[versand]
+# kopie_an_mich = true                 # Blindkopie an die eigene Adresse
+# betreff_rechnung = "Rechnung {nummer} – {firma}"
+# text_rechnung = "Guten Tag\n\nIm Anhang finden Sie unsere Rechnung {nummer} über {betrag}, zahlbar bis {faellig}.\n\nFreundliche Grüsse\n{firma}"
+# Nur für den Versand per SMTP. Passwort nie hier eintragen, sondern in BUECHLI_SMTP_PASSWORT
+# oder im Schlüsselbund: security add-generic-password -s buechli-smtp -a <benutzer> -w
+# smtp_host = "smtp.example.ch"
+# smtp_port = 587
+# smtp_benutzer = ""
+
 [mahnung]
 frist_tage = 10          # neue Zahlungsfrist ab Mahndatum
 abstand_tage = 14        # frühestens so viele Tage nach der letzten Mahnung
