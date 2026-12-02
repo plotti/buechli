@@ -9,6 +9,7 @@
     buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
     buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
     buechli versand NUMMER        Rechnung/Mahnung mailen: --eml (Entwurf), --gmail (JSON), --smtp --senden
+    buechli zuordnen              Belege aus eingang/belege/ automatisch den Buchungen zuordnen
     buechli telegram              Telegram-Bot: Belege einwerfen, Stand abfragen, Fragen stellen
     buechli kurs WAEHRUNG [DATUM] Monatsmittelkurs des BAZG (wird in journal/kurse.beancount festgehalten)
     buechli paket JAHR            Abschlusspaket für Treuhänder: PDF, Excel, Belege als ZIP
@@ -355,6 +356,34 @@ def cmd_telegram(args):
     return 0
 
 
+def cmd_zuordnen(args):
+    from buechli import zuordnen
+
+    ordner = Path.cwd()
+    eintraege, _ = laden_ohne_fehler(ordner)
+    ergebnisse = zuordnen.zuordnen(ordner, eintraege, ausfuehren=not args.trocken)
+    text = zuordnen.zusammenfassung(ordner, ergebnisse)
+    if not text:
+        print("Der Eingang ist leer.")
+        return 0
+    print(text)
+    if args.trocken:
+        print("\n(Probelauf, nichts geändert)")
+        return 0
+    if any(e.status == "zugeordnet" for e in ergebnisse):
+        _, fehler, _ = laden(ordner)
+        if fehler:
+            print("\nACHTUNG: Journal nach dem Zuordnen fehlerhaft:", fehler[0].message, file=sys.stderr)
+            return 1
+    if args.melden:
+        from buechli import telegram
+        from buechli.firma import lade_firma
+        api = telegram.Api(telegram.token())
+        for chat in lade_firma(ordner).get("telegram", {}).get("erlaubt", []):
+            api.senden(chat, "Eingang verarbeitet:\n" + text)
+    return 0
+
+
 def cmd_stand(args):
     """Kurzer Stand als JSON (für Telegram-Worker und andere Anzeigen)."""
     from beancount.core import data as bdata
@@ -490,6 +519,10 @@ def main():
     s.add_argument("--senden", action="store_true", help="mit --smtp: wirklich senden")
     s.add_argument("--kennung", help="mit --erledigt: Message-ID o.ä.")
     s.set_defaults(f=cmd_versand)
+    s = sub.add_parser("zuordnen", help="Belege aus eingang/belege/ den Buchungen zuordnen")
+    s.add_argument("--trocken", action="store_true", help="nur anzeigen, nichts ändern")
+    s.add_argument("--melden", action="store_true", help="Ergebnis per Telegram an die erlaubten Chats")
+    s.set_defaults(f=cmd_zuordnen)
     s = sub.add_parser("stand", help="Kurzer Stand als JSON (Saldo, offene Rechnungen, fehlende Belege)")
     s.set_defaults(f=cmd_stand)
     s = sub.add_parser("telegram", help="Telegram-Bot starten")

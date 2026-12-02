@@ -101,10 +101,7 @@ async function belegAblegen(env, n) {
   if (!/\.[A-Za-z0-9]+$/.test(name) && /\.[A-Za-z0-9]+$/.test(info.file_path)) name += info.file_path.match(/\.[A-Za-z0-9]+$/)[0];
   const pfad = `eingang/belege/${name}`;
   const notiz = n.caption || "";
-  await github(env, pfad, {
-    method: "PUT",
-    body: JSON.stringify({ message: `Beleg per Telegram von ${n.from?.first_name || "?"}`, content: base64(bytes) }),
-  });
+  // Zuerst die Notiz, dann den Beleg: der Push des Belegs startet das Zuordnen, die Notiz ist dann schon da
   await github(env, `${pfad}.txt`, {
     method: "PUT",
     body: JSON.stringify({
@@ -112,8 +109,12 @@ async function belegAblegen(env, n) {
       content: btoa(unescape(encodeURIComponent(`von: ${n.from?.first_name || ""}\nam: ${z.lesbar}\nnotiz: ${notiz}\n`))),
     }),
   });
-  await senden(env, chat, `Beleg abgelegt (${Math.round(bytes.byteLength / 1024)} KB).` +
-    (notiz ? "" : " Tipp: ein Satz dazu, wofür es war, hilft beim Zuordnen."));
+  await github(env, pfad, {
+    method: "PUT",
+    body: JSON.stringify({ message: `Beleg per Telegram von ${n.from?.first_name || "?"}`, content: base64(bytes) }),
+  });
+  await senden(env, chat, `Beleg abgelegt (${Math.round(bytes.byteLength / 1024)} KB). Ich ordne ihn jetzt zu, ` +
+    "das dauert etwa eine Minute." + (notiz ? "" : " Tipp: ein Satz dazu, wofür es war, hilft beim Zuordnen."));
 }
 
 async function eingang(env) {
