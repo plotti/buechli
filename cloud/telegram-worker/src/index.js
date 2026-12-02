@@ -156,6 +156,10 @@ async function verarbeite(update, env) {
     if (befehl === "/id") return await senden(env, chat, `Chat-ID: ${chat}`);
     if (befehl === "/eingang") return await senden(env, chat, await eingang(env));
     if (!text) return;
+    if (!env.ROUTINE_URL || !env.ROUTINE_TOKEN) {
+      return await senden(env, chat, "Fragen und /offen, /fehlt, /saldo kann ich noch nicht beantworten: " +
+        "Die Claude-Routine dafür ist noch nicht eingerichtet. Belege nehme ich aber schon an.");
+    }
     await senden(env, chat, "Moment, ich schaue in der Buchhaltung nach …");
     await anRoutine(env, n, text);
   } catch (e) {
