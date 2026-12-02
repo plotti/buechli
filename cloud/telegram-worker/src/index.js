@@ -9,12 +9,15 @@
 // Secrets (wrangler secret put …): TELEGRAM_TOKEN, WEBHOOK_SECRET, GITHUB_TOKEN, ROUTINE_URL, ROUTINE_TOKEN
 // Variablen (wrangler.toml [vars]): GITHUB_REPO, ERLAUBT (Chat-IDs, kommagetrennt)
 
+import { ladeLeads, textLeads, textMorgen, textTermine } from "./leads.js";
+
 const TG = "https://api.telegram.org";
 const HILFE =
   "Schick mir Fotos oder PDFs von Quittungen und Rechnungen, ich lege sie in den Eingang. " +
   "Ein Satz dazu (Bildtext) hilft beim Zuordnen, z.B. «Schrauben für die Carts».\n\n" +
   "/offen – offene Rechnungen\n/fehlt – Buchungen ohne Beleg\n/saldo – Bank und Karte\n" +
-  "/eingang – Belege, die noch nicht zugeordnet sind\n\nAndere Fragen beantworte ich auch, das dauert etwa eine Minute.";
+  "/eingang – Belege, die noch nicht zugeordnet sind\n" +
+  "/leads – offene Anfragen und was zu tun ist\n/termine – was wann wo gebucht ist\n\nAndere Fragen beantworte ich auch, das dauert etwa eine Minute.";
 
 export default {
   async fetch(req, env, ctx) {
@@ -29,6 +32,18 @@ export default {
     // Telegram sofort bestätigen, die Arbeit läuft im Hintergrund weiter
     ctx.waitUntil(verarbeite(update, env).catch((e) => console.error("Fehler:", e.stack || e)));
     return new Response("ok");
+  },
+
+  // Jeden Morgen (Cron in wrangler.toml): Zu tun, gebuchte Termine, überfällige Rechnungen
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil((async () => {
+      const leads = await ladeLeads(env);
+      const s = await stand(env).catch(() => null);
+      const text = textMorgen(leads, s);
+      for (const chat of (env.ERLAUBT || "").split(",").map((x) => x.trim()).filter(Boolean)) {
+        await senden(env, chat, text);
+      }
+    })().catch((e) => console.error("Morgen-Nachricht:", e.stack || e)));
   },
 };
 
@@ -208,11 +223,14 @@ async function verarbeite(update, env) {
     if (befehl === "/saldo") return await senden(env, chat, textSaldo(await stand(env)));
     if (befehl === "/offen") return await senden(env, chat, textOffen(await stand(env)));
     if (befehl === "/fehlt") return await senden(env, chat, textFehlt(await stand(env)));
+    if (befehl === "/leads") return await senden(env, chat, textLeads(await ladeLeads(env)));
+    if (befehl === "/termine") return await senden(env, chat, textTermine(await ladeLeads(env)));
+    if (befehl === "/morgen") return await senden(env, chat, textMorgen(await ladeLeads(env), await stand(env).catch(() => null)));
     if (!text) return;
     if (!env.ROUTINE_URL || !env.ROUTINE_TOKEN) {
       return await senden(env, chat, "Fragen in normaler Sprache kann ich noch nicht beantworten, " +
         "die Claude-Routine dafür ist noch nicht eingerichtet. Was schon geht: Belege schicken, " +
-        "/saldo, /offen, /fehlt, /eingang.");
+        "/saldo, /offen, /fehlt, /eingang, /leads, /termine.");
     }
     await senden(env, chat, "Moment, ich schaue in der Buchhaltung nach …");
     await anRoutine(env, n, text);
