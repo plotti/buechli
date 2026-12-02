@@ -168,6 +168,8 @@ def verarbeite(ordner, api, nachricht, telegram_cfg, ausfuehren=subprocess.run):
     erlaubt = set(telegram_cfg.get("erlaubt", []))
     text = (nachricht.get("text") or "").strip()
     if chat not in erlaubt:
+        wer = nachricht.get("from", {}).get("first_name", "?")
+        print(f"{datetime.now():%H:%M} Nicht freigeschalteter Chat {chat} ({wer}): {text[:30]!r}", flush=True)
         if text.startswith("/start") or text.startswith("/id"):
             api.senden(chat, f"Dieser Chat ist noch nicht freigeschaltet. Chat-ID: {chat}\n"
                              f"In firma.toml unter [telegram] erlaubt = [{chat}] eintragen.")
