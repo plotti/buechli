@@ -9,7 +9,7 @@
 // Secrets (wrangler secret put …): TELEGRAM_TOKEN, WEBHOOK_SECRET, GITHUB_TOKEN, ROUTINE_URL, ROUTINE_TOKEN
 // Variablen (wrangler.toml [vars]): GITHUB_REPO, ERLAUBT (Chat-IDs, kommagetrennt)
 
-import { ladeLeads, textLeads, textMorgen, textTermine } from "./leads.js";
+import { erinnerungen, ladeLeads, textLeads, textMorgen, textTermine } from "./leads.js";
 
 const TG = "https://api.telegram.org";
 const HILFE =
@@ -22,19 +22,6 @@ const HILFE =
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    // Meldungen anderer Routinen (z.B. Mail-Entwürfe) an die erlaubten Chats weiterleiten
-    if (req.method === "POST" && url.pathname === "/melden") {
-      if (!env.MELDEN_SECRET || req.headers.get("authorization") !== `Bearer ${env.MELDEN_SECRET}`) {
-        return new Response("nicht erlaubt", { status: 401 });
-      }
-      const { titel = "", text = "" } = await req.json().catch(() => ({}));
-      if (!text.trim()) return new Response("text fehlt", { status: 400 });
-      const nachricht = (titel ? `${titel}\n\n` : "") + text;
-      for (const chat of (env.ERLAUBT || "").split(",").map((x) => x.trim()).filter(Boolean)) {
-        await senden(env, chat, nachricht);
-      }
-      return new Response("ok");
-    }
     if (req.method !== "POST" || url.pathname !== "/telegram") {
       return new Response("buechli telegram worker", { status: 200 });
     }
@@ -47,12 +34,11 @@ export default {
     return new Response("ok");
   },
 
-  // Jeden Morgen (Cron in wrangler.toml): Zu tun, gebuchte Termine, überfällige Rechnungen
+  // Täglich (Cron in wrangler.toml), meldet sich aber nur, wenn ein Event in 7 Tagen oder morgen ansteht
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
-      const leads = await ladeLeads(env);
-      const s = await stand(env).catch(() => null);
-      const text = textMorgen(leads, s);
+      const text = erinnerungen(await ladeLeads(env));
+      if (!text) return;
       for (const chat of (env.ERLAUBT || "").split(",").map((x) => x.trim()).filter(Boolean)) {
         await senden(env, chat, text);
       }

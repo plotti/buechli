@@ -104,6 +104,19 @@ export function textTermine(leads, tageVoraus = 120) {
   }).join("\n") + "\n\n✅ = bestätigt, ⏳ = Anfrage offen";
 }
 
+// Erinnerung genau 7 Tage vorher und am Vortag. Sonst nichts (keine tägliche Nachricht).
+export function erinnerungen(leads) {
+  const relevant = leads.filter((l) => !l.archiviert && l.datum && !ABGESCHLOSSEN.has(l.status)
+    && (tage(l.datum) === 7 || tage(l.datum) === 1));
+  if (!relevant.length) return "";
+  const t = relevant.sort((a, b) => a.datum.localeCompare(b.datum)).map((l) => {
+    const wann = tage(l.datum) === 1 ? "Morgen" : "In einer Woche";
+    const status = GEBUCHT.has(l.status) ? "✅ gebucht" : "⚠️ noch nicht bestätigt";
+    return `📅 ${wann}: ${zeile(l)}\n   ${status}${l.telefon ? `, ☎ ${l.telefon}` : ""}`;
+  });
+  return "Erinnerung Driftcarts\n\n" + t.join("\n\n");
+}
+
 export function textMorgen(leads, stand) {
   const t = ["Guten Morgen! Driftcarts heute:"];
   const zuTun = aufgaben(leads);

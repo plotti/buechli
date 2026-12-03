@@ -12,7 +12,8 @@ ERLAUBT = "1162737291"
 FILLOUT_BASE = "9c39fcfe476e8b12"
 FILLOUT_TABLE = "ticKZWBU3Ya"
 
-# Morgen-Nachricht: 6:30 UTC = 7:30 im Winter, 8:30 im Sommer (nach dem Lead-Assistenten um 6:00 UTC)
+# Event-Erinnerung: täglich 6:30 UTC prüfen (nach dem Lead-Assistenten um 6:00 UTC), Nachricht nur bei einem
+# Event in genau 7 Tagen oder morgen
 [triggers]
 crons = ["30 6 * * *"]
 
