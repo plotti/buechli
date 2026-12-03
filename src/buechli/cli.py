@@ -9,6 +9,7 @@
     buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
     buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
     buechli versand NUMMER        Rechnung/Mahnung mailen: --eml (Entwurf), --gmail (JSON), --smtp --senden
+    buechli mail anmelden|suchen|label   Belege aus Gmail holen und zuordnen
     buechli zuordnen              Belege aus eingang/belege/ automatisch den Buchungen zuordnen
     buechli telegram              Telegram-Bot: Belege einwerfen, Stand abfragen, Fragen stellen
     buechli kurs WAEHRUNG [DATUM] Monatsmittelkurs des BAZG (wird in journal/kurse.beancount festgehalten)
@@ -384,6 +385,41 @@ def cmd_zuordnen(args):
     return 0
 
 
+def cmd_mail(args):
+    from buechli import mail, zuordnen
+
+    ordner = Path.cwd()
+    if args.aktion == "anmelden":
+        if not args.client:
+            print("Für die Anmeldung braucht es die Zugangsdatei des Google-Projekts (OAuth-Client, Typ Desktop):\n"
+                  "console.cloud.google.com → APIs & Dienste → Anmeldedaten → Client → JSON herunterladen.\n"
+                  "Dann: buechli mail anmelden --client ~/Downloads/client_secret_….json", file=sys.stderr)
+            return 1
+        print(mail.anmelden(args.client, args.konto, args.github))
+        return 0
+    eintraege, _ = laden_ohne_fehler(ordner)
+    if args.aktion == "suchen":
+        ergebnisse, geprueft = mail.suchen(ordner, eintraege, args.jahr, args.max, tage=args.tage)
+        zugeordnet = [e for e in ergebnisse if e.status == "zugeordnet"]
+        text = zuordnen.zusammenfassung(ordner, zugeordnet)
+        print(f"{geprueft} Buchungen ohne Beleg im Postfach gesucht, {len(zugeordnet)} Belege gefunden und zugeordnet.")
+    else:
+        neu = mail.label_holen(ordner, args.label)
+        print(f"{len(neu)} neue PDFs aus dem Label «{args.label}» im Eingang.")
+        eintraege, _ = laden_ohne_fehler(ordner)
+        ergebnisse = zuordnen.zuordnen(ordner, eintraege) if neu else []
+        text = zuordnen.zusammenfassung(ordner, ergebnisse)
+    if text:
+        print(text)
+        if args.melden:
+            from buechli import telegram
+            from buechli.firma import lade_firma
+            api = telegram.Api(telegram.token())
+            for chat in lade_firma(ordner).get("telegram", {}).get("erlaubt", []):
+                api.senden(chat, "📧 Belege aus dem Postfach:\n" + text)
+    return 0
+
+
 def cmd_stand(args):
     """Kurzer Stand als JSON (für Telegram-Worker und andere Anzeigen)."""
     from beancount.core import data as bdata
@@ -523,6 +559,17 @@ def main():
     s.add_argument("--trocken", action="store_true", help="nur anzeigen, nichts ändern")
     s.add_argument("--melden", action="store_true", help="Ergebnis per Telegram an die erlaubten Chats")
     s.set_defaults(f=cmd_zuordnen)
+    s = sub.add_parser("mail", help="Belege aus Gmail holen (anmelden, suchen, label)")
+    s.add_argument("aktion", choices=["anmelden", "suchen", "label"])
+    s.add_argument("--client", help="anmelden: OAuth-Zugangsdatei (JSON) des Google-Projekts")
+    s.add_argument("--konto", default="firma", help="anmelden: Name des Postfachs, z.B. firma oder privat")
+    s.add_argument("--github", help="anmelden: Zugang auch als Secret in dieses Repo (OWNER/REPO)")
+    s.add_argument("--jahr", type=int, help="suchen: nur Buchungen dieses Jahres")
+    s.add_argument("--max", type=int, default=40, help="suchen: höchstens so viele Buchungen (grösste zuerst)")
+    s.add_argument("--tage", type=int, help="suchen: nur Buchungen der letzten N Tage")
+    s.add_argument("--label", default="Belege", help="label: Gmail-Label mit weitergeleiteten Rechnungen")
+    s.add_argument("--melden", action="store_true", help="Ergebnis per Telegram melden")
+    s.set_defaults(f=cmd_mail)
     s = sub.add_parser("stand", help="Kurzer Stand als JSON (Saldo, offene Rechnungen, fehlende Belege)")
     s.set_defaults(f=cmd_stand)
     s = sub.add_parser("telegram", help="Telegram-Bot starten")

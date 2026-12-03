@@ -77,6 +77,17 @@ MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Pr
 
 Was Nutzerinnen und Nutzer an bexio schätzen und was sie stört, steht in [docs/recherche-bexio.md](docs/recherche-bexio.md) (Auswertung von rund 580 Bewertungen und Diskussionen, Dezember 2026).
 
+## Belege aus Gmail
+
+`buechli mail` holt Rechnungen direkt aus dem Postfach, nur mit Leserecht:
+
+1. Im Google-Cloud-Projekt einen OAuth-Client vom Typ «Desktop» anlegen (oder einen bestehenden nehmen), die Gmail-API aktivieren, den Zustimmungsbildschirm auf «In Produktion» stellen und die Client-Datei als JSON herunterladen.
+2. `buechli mail anmelden --client ~/Downloads/client_secret_….json --konto firma --github OWNER/BUCHHALTUNGS-REPO` (für ein zweites Postfach `--konto privat`).
+3. `buechli mail suchen --jahr 2025 --max 200` holt den Rückstand. Danach erledigt die GitHub Action das täglich für die letzten 60 Tage.
+4. Rechnungen, die nicht automatisch gefunden werden, ins Gmail-Label «Belege» verschieben oder weiterleiten. `buechli mail label` holt alles dort ab.
+
+Übernommen wird nur, was eindeutig zu einer Buchung passt. Der Rest wird verworfen, im Label-Fall bleibt er im Eingang.
+
 ## Telegram-Bot
 
 1. In Telegram @BotFather öffnen, `/newbot`, Token kopieren.

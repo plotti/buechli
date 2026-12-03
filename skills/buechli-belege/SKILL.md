@@ -21,7 +21,8 @@ Belege, die per Telegram-Bot (`buechli telegram`) oder von Hand eingeworfen wurd
 
 1. **Liste holen:** `buechli pruefen <JAHR> --offen` zeigt Buchungen ohne Beleg. Mit den grössten Beträgen anfangen.
 2. **Suchen**, in dieser Reihenfolge:
-   - Postfächer: Ist ein Gmail-Connector verfügbar, nach Händlername und Betrag suchen (`from:` Händler, Zeitraum ±10 Tage um das Buchungsdatum). Anhänge herunterladen. Mehrere Postfächer nacheinander durchgehen.
+   - Postfächer automatisch: `buechli mail suchen --jahr <JAHR> --max 200` sucht zu jeder Buchung ohne Beleg nach Händler und Zeitraum in allen angemeldeten Gmail-Postfächern und übernimmt nur eindeutige Treffer. Ohne Zugang zuerst `buechli mail anmelden` (siehe README).
+   - Postfächer von Hand für den Rest: Gmail-Connector (findet Mails, kann Anhänge aber nicht herunterladen). Gefundene Rechnungen den Menschen ins Gmail-Label «Belege» verschieben lassen; `buechli mail label` holt sie dann ab.
    - `~/Downloads` und der Ordner `eingang/` im Firmenordner.
    - Händlerportale (Digitec, Google, Cursor, Versicherungen): Wenn ein Browser-Werkzeug verfügbar ist, im Kundenkonto unter Rechnungen nachsehen. Sonst dem Menschen sagen, wo er den Beleg holen kann.
 3. **Prüfen, ob der Beleg passt:** Betrag (bei Fremdwährung: Originalbetrag im Beleg gegen `original:` in der Buchung, CHF-Betrag kann wegen Kurs und Zuschlag abweichen), Datum, Empfänger (auf die Firma ausgestellt? Sonst als Hinweis melden).
