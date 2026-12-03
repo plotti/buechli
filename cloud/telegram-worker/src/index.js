@@ -22,6 +22,19 @@ const HILFE =
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // Meldungen anderer Routinen (z.B. Mail-Entwürfe) an die erlaubten Chats weiterleiten
+    if (req.method === "POST" && url.pathname === "/melden") {
+      if (!env.MELDEN_SECRET || req.headers.get("authorization") !== `Bearer ${env.MELDEN_SECRET}`) {
+        return new Response("nicht erlaubt", { status: 401 });
+      }
+      const { titel = "", text = "" } = await req.json().catch(() => ({}));
+      if (!text.trim()) return new Response("text fehlt", { status: 400 });
+      const nachricht = (titel ? `${titel}\n\n` : "") + text;
+      for (const chat of (env.ERLAUBT || "").split(",").map((x) => x.trim()).filter(Boolean)) {
+        await senden(env, chat, nachricht);
+      }
+      return new Response("ok");
+    }
     if (req.method !== "POST" || url.pathname !== "/telegram") {
       return new Response("buechli telegram worker", { status: 200 });
     }
