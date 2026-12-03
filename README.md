@@ -12,13 +12,13 @@ Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, e
 |---|---|
 | `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
 | `skills/buechli-import` | PostFinance-Konto- und Karten-CSV sowie camt.053 einlesen, mit dem Journal abgleichen, Buchungen vorschlagen (feste Muster am Konto plus Gedächtnis aus früheren Buchungen), Unklares mit dir klären. Fremdwährungszuschläge werden separat gebucht. |
-| `skills/buechli-rechnungen` | QR-Rechnungen (CHF und EUR, strukturierte Adressen, RF-Referenz) schreiben, verbuchen und per E-Mail verschicken (Gmail-Entwurf, Mail-Programm oder SMTP, immer erst nach deinem OK), Serienrechnungen pro Kundensegment, wiederkehrende Rechnungen, offene Posten, Mahnungen in drei Stufen mit eigenen Texten pro Segment. Zahlungseingänge werden beim Import automatisch der Rechnung zugeordnet. |
+| `skills/buechli-rechnungen` | Offerten mit Bedingungen und Unterschriftsfeld, mit einem Befehl in eine Rechnung umgewandelt. QR-Rechnungen (CHF und EUR, strukturierte Adressen, RF-Referenz) schreiben, verbuchen und per E-Mail verschicken (Gmail-Entwurf, Mail-Programm oder SMTP, immer erst nach deinem OK), Serienrechnungen pro Kundensegment, wiederkehrende Rechnungen, offene Posten, Mahnungen in drei Stufen mit eigenen Texten pro Segment. Zahlungseingänge werden beim Import automatisch der Rechnung zugeordnet. |
 | `buechli telegram` | Telegram-Bot, läuft ohne Server: Fotos und PDFs von Belegen einwerfen (landen in `eingang/belege/`), `/offen`, `/fehlt`, `/saldo`, und Fragen in normaler Sprache, die Claude Code im Firmenordner beantwortet – nur lesend. |
 | `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
 | `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
 | `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Abschlusspaket für Treuhänder und Steuererklärung (PDF, Excel mit Kontoblättern, Belege als ZIP), Jahr sperren. |
 | `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
-| `buechli` (Python) | `pruefen`, `import`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand`, `telegram`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
+| `buechli` (Python) | `pruefen`, `import`, `offerte`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand`, `telegram`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
 | `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
 
 ## Installation

@@ -15,6 +15,15 @@ STANDARD = {
         "schluss": "Zahlbar innert {frist} Tagen, bis {faellig}. Besten Dank.",
         "gruss": "Freundliche Grüsse",
     },
+    "offerte": {
+        "nummer": "O-{jahr}-{nr:03d}",
+        "gueltig_tage": 30,
+        "einleitung": "Gerne unterbreiten wir Ihnen folgendes Angebot:",
+        "schluss": "Wir freuen uns auf Ihren Auftrag.",
+        "gruss": "",
+        "bedingungen": "offerten/bedingungen.md",
+        "annahme": "Hiermit bestätige ich die oben aufgeführten Leistungen und akzeptiere die Bedingungen.",
+    },
     "mahnung": {
         "frist_tage": 10,
         "abstand_tage": 14,

@@ -31,6 +31,10 @@ STANDARD = {
     "text_rechnung": "Guten Tag\n\nIm Anhang finden Sie unsere Rechnung {nummer}{titel_zusatz} über {betrag}, "
                      "zahlbar bis {faellig}. Am einfachsten zahlen Sie mit dem QR-Code im PDF.\n\n"
                      "Freundliche Grüsse\n{firma}",
+    "betreff_offerte": "Offerte {nummer} – {firma}",
+    "text_offerte": "Guten Tag\n\nIm Anhang finden Sie unsere Offerte {nummer}{titel_zusatz} über {betrag}, "
+                    "gültig bis {gueltig}. Für einen Auftrag genügt eine kurze Antwort auf diese Mail oder die "
+                    "unterschriebene Offerte.\n\nFreundliche Grüsse\n{firma}",
     "betreff_mahnung": "{mahnung_titel}: Rechnung {nummer} – {firma}",
     "text_mahnung": "Guten Tag\n\nIm Anhang finden Sie unsere {mahnung_titel} zur Rechnung {nummer} vom {datum}. "
                     "Offen sind {betrag}. Hat sich Ihre Zahlung mit dieser E-Mail gekreuzt, betrachten Sie sie bitte "
@@ -64,8 +68,31 @@ def _rechnung(ordner, eintraege, nummer):
     return t
 
 
+def _offerte_mail(ordner, firma, nummer, an):
+    from buechli import offerten
+    v = _einstellungen(firma)
+    pfad, spec = offerten.lade(ordner, nummer)
+    k = lade_kunde(ordner, spec["kunde"])
+    empfaenger = an or k.get("email")
+    if not empfaenger:
+        raise JournalFehler(f"Für «{k['kuerzel']}» fehlt die E-Mail-Adresse (email = \"…\" in kunden.toml).")
+    absender = v.get("absender") or firma["firma"].get("email")
+    if not absender:
+        raise JournalFehler("Absender fehlt: email in [firma] oder absender in [versand] (firma.toml).")
+    o = next(x for x in offerten.alle(ordner) if x["nummer"] == nummer)
+    titel = spec.get("titel", "")
+    werte = {"nummer": nummer, "firma": firma["firma"]["name"], "titel": titel,
+             "titel_zusatz": f" ({titel})" if titel else "", "betrag": f"{o['waehrung']} {chf(o['total'])}",
+             "gueltig": f"{spec['gueltig_bis']:%d.%m.%Y}", "name": k["name"]}
+    return Mail(nummer, "offerte", empfaenger, absender, absender if v["kopie_an_mich"] else "",
+                v["betreff_offerte"].format(**werte), v["text_offerte"].format(**werte).replace("\\n", "\n"),
+                pfad.with_suffix(".pdf"))
+
+
 def baue_mail(ordner, eintraege, firma, nummer, mahnung=False, an=None):
     ordner = Path(ordner)
+    if any(p.stem == nummer for p in (ordner / "offerten").glob("*/*.toml")):
+        return _offerte_mail(ordner, firma, nummer, an)
     v = _einstellungen(firma)
     t = _rechnung(ordner, eintraege, nummer)
     k = lade_kunde(ordner, t.meta["kunde"])

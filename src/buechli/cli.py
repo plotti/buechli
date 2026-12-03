@@ -5,6 +5,7 @@
     buechli sperren JAHR          Jahr abschliessen: Hash-Liste der Belege + git-Tag
     buechli import DATEI          Auszug (PostFinance-CSV, camt.053) abgleichen, Buchungen vorschlagen
     buechli rechnung DATEI        QR-Rechnung aus einer TOML-Datei erstellen und verbuchen (--vorschau)
+    buechli offerte neu|liste|annehmen|ablehnen|verrechnen   Offerten, in Rechnung umwandeln
     buechli wiederkehrend         fällige wiederkehrende Rechnungen anzeigen (--erstellen)
     buechli offen                 offene Rechnungen, Mahnstufe, was mahnbar ist
     buechli mahnung NUMMER        Mahnung mit QR-Zahlteil erstellen (Gebühr wird verbucht)
@@ -247,6 +248,50 @@ def cmd_rechnung(args):
               + (f"  ({e.hinweis})" if e.hinweis else ""))
     if not args.vorschau:
         print("Verbucht. Nicht vergessen: PDF verschicken und committen.")
+    return 0
+
+
+def cmd_offerte(args):
+    from buechli import offerten
+
+    ordner = Path.cwd()
+    firma = _firma(ordner)
+    if args.aktion == "neu":
+        if not args.ziel:
+            print("Datei fehlt: buechli offerte neu eingang/offerte-<kunde>.toml", file=sys.stderr)
+            return 1
+        o = offerten.erstelle(ordner, firma, args.ziel, vorschau=args.vorschau)
+        print(f"{o['nummer']}  {o['name']:<28} {o['waehrung']} {chf(o['total']):>10}  gültig bis "
+              f"{o['gueltig_bis']:%d.%m.%Y}  {o['pdf'].relative_to(ordner)}" + ("  (Vorschau)" if args.vorschau else ""))
+        return 0
+    if args.aktion == "liste":
+        liste = offerten.alle(ordner)
+        if not liste:
+            print("Noch keine Offerten.")
+            return 0
+        heute = date.today()
+        for o in liste:
+            stand = o["status"]
+            if stand == "offen" and o["gueltig_bis"] and o["gueltig_bis"] < heute:
+                stand = "offen, abgelaufen"
+            if o["rechnung"]:
+                stand += f" → {o['rechnung']}"
+            print(f"{o['nummer']:<13} {o['kunde']:<24} {o['waehrung']} {chf(o['total']):>10}  {stand}")
+        return 0
+    if not args.ziel:
+        print("Offertnummer fehlt, z.B. buechli offerte " + args.aktion + " O-2026-001", file=sys.stderr)
+        return 1
+    if args.aktion in ("annehmen", "ablehnen"):
+        offerten.setze_status(ordner, args.ziel, "angenommen" if args.aktion == "annehmen" else "abgelehnt")
+        print(f"Offerte {args.ziel}: {'angenommen' if args.aktion == 'annehmen' else 'abgelehnt'}.")
+        return 0
+    eintraege, _ = laden_ohne_fehler(ordner)
+    d = date.fromisoformat(args.datum) if args.datum else None
+    e = offerten.verrechnen(ordner, eintraege, firma, args.ziel, d, vorschau=args.vorschau)
+    print(f"{'Vorschau' if args.vorschau else 'Rechnung'} {e.nummer} aus Offerte {args.ziel}: "
+          f"{e.waehrung} {chf(e.total)}  {e.pdf.relative_to(ordner)}")
+    if not args.vorschau:
+        print("Verbucht. Verschicken mit: buechli versand " + e.nummer)
     return 0
 
 
@@ -533,6 +578,12 @@ def main():
     s.add_argument("datei", help="TOML-Datei mit kunde, titel, [[position]]")
     s.add_argument("--vorschau", action="store_true", help="nur PDF nach eingang/, nichts buchen")
     s.set_defaults(f=cmd_rechnung)
+    s = sub.add_parser("offerte", help="Offerten: neu, liste, annehmen, ablehnen, verrechnen")
+    s.add_argument("aktion", choices=["neu", "liste", "annehmen", "ablehnen", "verrechnen"])
+    s.add_argument("ziel", nargs="?", help="neu: TOML-Datei; sonst Offertnummer")
+    s.add_argument("--vorschau", action="store_true", help="nur PDF nach eingang/, nichts speichern oder buchen")
+    s.add_argument("--datum", help="verrechnen: Rechnungsdatum JJJJ-MM-TT, Standard heute")
+    s.set_defaults(f=cmd_offerte)
     s = sub.add_parser("wiederkehrend", help="fällige wiederkehrende Rechnungen")
     s.add_argument("--bis", help="Stichtag JJJJ-MM-TT, Standard heute")
     s.add_argument("--erstellen", action="store_true")

@@ -29,6 +29,14 @@ einleitung = "Wir danken für Ihren Auftrag und stellen Ihnen in Rechnung:"
 schluss = "Zahlbar innert {frist} Tagen, bis {faellig}. Besten Dank."
 gruss = "Freundliche Grüsse"
 
+[offerte]
+nummer = "O-{jahr}-{nr:03d}"
+gueltig_tage = 30
+einleitung = "Gerne unterbreiten wir Ihnen folgendes Angebot:"
+schluss = "Wir freuen uns auf Ihren Auftrag."
+bedingungen = "offerten/bedingungen.md"   # Markdown: «## Titel», Absätze, «- Punkte»
+annahme = "Hiermit bestätige ich die oben aufgeführten Leistungen und akzeptiere die Bedingungen."
+
 [versand]
 # kopie_an_mich = true                 # Blindkopie an die eigene Adresse
 # betreff_rechnung = "Rechnung {nummer} – {firma}"

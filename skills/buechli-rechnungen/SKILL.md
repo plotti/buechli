@@ -1,11 +1,46 @@
 ---
 name: buechli-rechnungen
-description: QR-Rechnungen mit buechli schreiben, verbuchen, per E-Mail verschicken und nachverfolgen - einzelne Rechnungen, Serienrechnungen (z.B. an alle Vereinsmitglieder), wiederkehrende Rechnungen (Miete, Abo, Wartung), offene Posten und Mahnungen. Verwenden bei "Rechnung schreiben/stellen", "Offerte in Rechnung umwandeln", "wer hat noch nicht bezahlt", "offene Rechnungen", "mahnen", "Mahnung", "Rechnung jeden Monat", "Mitgliederbeiträge verrechnen".
+description: Offerten und QR-Rechnungen mit buechli schreiben, Offerten in Rechnungen umwandeln, verbuchen, per E-Mail verschicken und nachverfolgen - einzelne Rechnungen, Serienrechnungen (z.B. an alle Vereinsmitglieder), wiederkehrende Rechnungen (Miete, Abo, Wartung), offene Posten und Mahnungen. Verwenden bei "Rechnung schreiben/stellen", "Offerte in Rechnung umwandeln", "wer hat noch nicht bezahlt", "offene Rechnungen", "mahnen", "Mahnung", "Rechnung jeden Monat", "Mitgliederbeiträge verrechnen".
 ---
 
 # Rechnungen
 
 Arbeitsordner ist der Firmenordner mit `main.beancount`. Voraussetzung: `firma.toml` (Absender, IBAN, Konten) und `kunden.toml`. Fehlt eins, zuerst mit dem Menschen ausfüllen (Vorlage in `vorlagen/firma/` des buechli-Plugins).
+
+## Offerte schreiben
+
+Offerten werden nicht gebucht, sie liegen unter `offerten/<JAHR>/` mit Status (offen, angenommen, abgelehnt, verrechnet).
+
+1. **Kunde** wie bei der Rechnung (strukturierte Adresse in `kunden.toml`, mit `email`, wenn verschickt werden soll).
+2. **Preise nie erfinden.** Steht in der `CLAUDE.md` der Firma, woher Preise und Leistungen kommen (z.B. Angebotsdateien), nur diese verwenden. Fehlt etwas, nachfragen.
+3. **Entwurf** als `eingang/offerte-<kunde>.toml`:
+   ```toml
+   kunde = "beispiel-ag"
+   titel = "Driftcart Action pur"
+   gueltig_tage = 30                  # Standard aus firma.toml
+   [details]                          # erscheint als Tabelle über den Positionen
+   Datum = "Freitag, 15. Mai 2026, 16:30 bis 18:30"
+   Ort = "bei euch vor Ort"
+   Teilnehmende = "ca. 25 Personen"
+   [[position]]
+   text = "Teamevent: Driftcart Action vor Ort"
+   beschreibung = "XL-Driftcarts, 2 Stunden, inkl. Auf- und Abbau, Instruktor"   # kleine Zeile darunter
+   menge = 1
+   einheit = "Pauschale"
+   preis = 2900
+   [[position]]
+   text = "Transport und Logistik"
+   preis = 0                          # erscheint als «inkl.»
+   ```
+4. `buechli offerte neu eingang/offerte-<kunde>.toml --vorschau`, dem Menschen zeigen, dann ohne `--vorschau` erstellen. Seite 2 enthält die Bedingungen aus `offerten/bedingungen.md` und ein Feld zum Unterschreiben.
+5. Verschicken wie eine Rechnung: `buechli versand O-2026-001` (siehe «Verschicken»).
+6. `buechli offerte liste` zeigt alle Offerten mit Status und Ablauf.
+
+## Offerte in Rechnung umwandeln
+
+- Sagt der Kunde zu: `buechli offerte annehmen <NUMMER>`.
+- Nach dem Anlass (oder wann vereinbart): `buechli offerte verrechnen <NUMMER> [--datum JJJJ-MM-TT]`, vorher mit `--vorschau` zeigen. Die Rechnung übernimmt Titel und Positionen, trägt «Gemäss Offerte … vom …», wird verbucht und die Offerte steht danach auf «verrechnet». Haben sich Leistungen geändert (mehr Personen, Verlängerung), zuerst die Offerten-TOML anpassen oder statt dessen eine normale Rechnung schreiben.
+- Absage: `buechli offerte ablehnen <NUMMER>`.
 
 ## Rechnung schreiben
 

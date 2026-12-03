@@ -66,8 +66,8 @@ def positionen(spec, firma):
     for p in spec.get("position", []):
         menge = _dez(p.get("menge", 1))
         preis = _dez(p["preis"])
-        aus.append({"text": p["text"], "menge": menge, "preis": preis,
-                    "betrag": (menge * preis).quantize(RAPPEN),
+        aus.append({"text": p["text"], "beschreibung": p.get("beschreibung", ""), "einheit": p.get("einheit", ""),
+                    "menge": menge, "preis": preis, "betrag": (menge * preis).quantize(RAPPEN),
                     "konto": p.get("konto", firma["konten"]["ertrag"])})
     if not aus:
         raise JournalFehler("Die Rechnung hat keine Position ([[position]] mit text und preis).")
@@ -118,7 +118,7 @@ def erstelle(ordner, eintraege, firma, spec, kuerzel, nummer=None, meta=None, vo
     total = sum((p["betrag"] for p in pos), Decimal(0))
     titel = spec.get("titel", "").replace("{name}", k["name"])
     r = {"nummer": nummer, "datum": datum, "faellig": faellig, "titel": titel, "frist": frist,
-         "positionen": [(p["text"], p["menge"], p["preis"], p["betrag"]) for p in pos],
+         "positionen": pos, "bezug": spec.get("bezug", ""),
          "total": total, "waehrung": waehrung, "referenz": rf_referenz(nummer)}
 
     if vorschau:
