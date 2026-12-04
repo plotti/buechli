@@ -5,6 +5,8 @@ description: Bank- und Kartenauszüge (PostFinance-CSV, Visa/Mastercard-CSV, cam
 
 # Auszüge importieren
 
+> **So arbeitest du:** Der Mensch tippt keine Befehle. Du führst `buechli …` und alles andere selbst aus und berichtest in normalen Worten, was passiert ist («Rechnung R-2026-014 an die Musterschule ist verbucht, CHF 600, fällig am 1. Januar»). Befehle, Dateipfade und Flags nennst du nur, wenn der Mensch danach fragt. Fehlt `buechli` (Befehl nicht gefunden), installierst du es selbst: `uv tool install -e <Ordner dieses Plugins>`.
+
 Arbeitsordner ist der Firmenordner mit `main.beancount`.
 
 ## 1. Einlesen

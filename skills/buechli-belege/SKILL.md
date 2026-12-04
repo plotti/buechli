@@ -5,6 +5,8 @@ description: Fehlende Belege zu Buchungen im buechli-Journal suchen, ablegen, be
 
 # Belege
 
+> **So arbeitest du:** Der Mensch tippt keine Befehle. Du führst `buechli …` und alles andere selbst aus und berichtest in normalen Worten, was passiert ist («Rechnung R-2026-014 an die Musterschule ist verbucht, CHF 600, fällig am 1. Januar»). Befehle, Dateipfade und Flags nennst du nur, wenn der Mensch danach fragt. Fehlt `buechli` (Befehl nicht gefunden), installierst du es selbst: `uv tool install -e <Ordner dieses Plugins>`.
+
 Grundsatz aus dem Obligationenrecht: keine Buchung ohne Beleg. Ein Beleg ist eine Rechnung, Quittung, Bestätigung oder ein Eigenbeleg.
 
 ## Eingang abarbeiten

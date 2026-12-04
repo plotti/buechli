@@ -95,7 +95,7 @@ def cmd_pruefen(args):
         for t in ungeklaert:
             betrag = max((abs(p.units.number) for p in t.postings if p.units), default=0)
             print(f"  {t.date}  {betrag:>10.2f}  {t.narration[:70]}")
-    print(f"{len(ohne_beleg)} Buchungen ohne Beleg" + (" (Liste mit --offen)" if ohne_beleg and not args.offen else ""))
+    print(f"{len(ohne_beleg)} Buchungen ohne Beleg" + ("" if ohne_beleg and not args.offen else ""))
     if args.offen:
         for t in ohne_beleg:
             betrag = max((abs(p.units.number) for p in t.postings if p.units), default=0)
@@ -247,7 +247,7 @@ def cmd_rechnung(args):
         print(f"{e.nummer}  {e.kunde:<25} {betrag:>14}  {e.pdf.relative_to(ordner)}"
               + (f"  ({e.hinweis})" if e.hinweis else ""))
     if not args.vorschau:
-        print("Verbucht. Nicht vergessen: PDF verschicken und committen.")
+        print("Verbucht. Noch nicht verschickt.")
     return 0
 
 
@@ -291,7 +291,7 @@ def cmd_offerte(args):
     print(f"{'Vorschau' if args.vorschau else 'Rechnung'} {e.nummer} aus Offerte {args.ziel}: "
           f"{e.waehrung} {chf(e.total)}  {e.pdf.relative_to(ordner)}")
     if not args.vorschau:
-        print("Verbucht. Verschicken mit: buechli versand " + e.nummer)
+        print("Verbucht. Noch nicht verschickt.")
     return 0
 
 
@@ -309,7 +309,7 @@ def cmd_wiederkehrend(args):
         print(f"Fällig bis {bis:%d.%m.%Y}:")
         for name, _, kuerzel, d, _, lesbar in faellig:
             print(f"  {d:%d.%m.%Y}  {name:<20} {kuerzel:<25} {lesbar}")
-        print("Mit --erstellen werden sie erstellt und verbucht.")
+        print("Noch nichts erstellt.")
         return 0
     for e in rechnungen.erstelle_wiederkehrende(ordner, eintraege, _firma(ordner), bis):
         print(f"{e.nummer}  {e.kunde:<25} {e.waehrung} {chf(e.total):>10}  {e.pdf.relative_to(ordner)}")
@@ -381,10 +381,10 @@ def cmd_versand(args):
     if args.eml:
         ziel = versand.schreibe_eml(ordner, m, firma)
         print(f"\nEntwurf: {ziel.relative_to(ordner)}  (öffnen mit: open {ziel.relative_to(ordner)})")
-        print(f"Nach dem Senden: buechli versand {m.nummer}{' --mahnung' if args.mahnung else ''} --erledigt mail")
+        print("Entwurf liegt bereit. Nach dem Senden den Versand als erledigt festhalten.")
     elif args.smtp:
         if not args.senden:
-            print("\nNoch nicht gesendet. Mit --senden wirklich verschicken.")
+            print("\nNoch nicht gesendet (Bestätigung fehlt).")
             return 0
         kennung = versand.sende_smtp(m, firma)
         versand.protokolliere(ordner, m, "smtp", kennung)

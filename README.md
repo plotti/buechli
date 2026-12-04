@@ -1,108 +1,110 @@
 # buechli
 
-Buchhaltung für Schweizer Kleinfirmen als Text in git, bedient über Claude-Skills.
+Buchhaltung für Schweizer Kleinfirmen. Du sagst Claude, was passiert ist, und es wird gebucht.
 
-Keine Web-App, kein Abo. Die Buchhaltung ist eine Textdatei im [Beancount](https://beancount.github.io/)-Format, die Belege liegen als PDF daneben, und git hält jede Änderung fest. Die Arbeit macht Claude Code mit ein paar Skills: buchen, Belege suchen und zuordnen, prüfen, abschliessen. Wer eine Oberfläche will, startet [Fava](https://beancount.github.io/fava/) im Browser.
+Keine Web-App, kein Abo, keine Befehle zum Auswendiglernen. Die Buchhaltung ist eine Textdatei im [Beancount](https://beancount.github.io/)-Format, die Belege liegen als PDF daneben, und git hält jede Änderung fest. Du redest mit Claude Code, am Rechner oder unterwegs per Telegram. Im Hintergrund rechnet und prüft ein kleines Programm, damit jede Zahl stimmt.
 
-Gebaut für eine GmbH mit ein paar hundert Buchungen im Jahr, einem Bankkonto, einer Geschäftskarte, ohne Angestellte und ohne MWST. Entstanden aus der Buchhaltung 2025 der Maschinenraum GmbH ([Blogpost](https://www.datapeople.ch/blog/buchhaltung-mit-claude/)).
+Gebaut für eine GmbH oder Einzelfirma mit ein paar hundert Buchungen im Jahr, einem Bankkonto, einer Geschäftskarte, ohne Angestellte und ohne MWST. Entstanden aus der Buchhaltung 2025 der Maschinenraum GmbH ([Blogpost](https://www.datapeople.ch/blog/buchhaltung-mit-claude/)).
 
-## Was drin ist
+## So redest du mit buechli
 
-| | |
+| Du sagst | Was passiert |
 |---|---|
-| `skills/buechli-buchen` | Buchungen erfassen, korrigieren, stornieren. Kennt die typischen Fälle einer Kleinfirma, inkl. privat bezahlter Geschäftsausgaben. |
-| `skills/buechli-import` | PostFinance-Konto- und Karten-CSV sowie camt.053 einlesen, mit dem Journal abgleichen, Buchungen vorschlagen (feste Muster am Konto plus Gedächtnis aus früheren Buchungen), Unklares mit dir klären. Fremdwährungszuschläge werden separat gebucht. |
-| `skills/buechli-rechnungen` | Offerten mit Bedingungen und Unterschriftsfeld, mit einem Befehl in eine Rechnung umgewandelt. QR-Rechnungen (CHF und EUR, strukturierte Adressen, RF-Referenz) schreiben, verbuchen und per E-Mail verschicken (Gmail-Entwurf, Mail-Programm oder SMTP, immer erst nach deinem OK), Serienrechnungen pro Kundensegment, wiederkehrende Rechnungen, offene Posten, Mahnungen in drei Stufen mit eigenen Texten pro Segment. Zahlungseingänge werden beim Import automatisch der Rechnung zugeordnet. |
-| `buechli telegram` | Telegram-Bot, läuft ohne Server: Fotos und PDFs von Belegen einwerfen (landen in `eingang/belege/`), `/offen`, `/fehlt`, `/saldo`, und Fragen in normaler Sprache, die Claude Code im Firmenordner beantwortet – nur lesend. |
-| `skills/buechli-belege` | Fehlende Belege in Postfächern, Downloads und Händlerportalen suchen, benennen, verknüpfen. Eigenbelege. |
-| `skills/buechli-pruefen` | Journal prüfen, offene Punkte, Salden in normaler Sprache. |
-| `skills/buechli-abschluss` | Abschreibungen, Abgrenzungen, Jahresrechnung mit Anhang (OR 959c), Abschlusspaket für Treuhänder und Steuererklärung (PDF, Excel mit Kontoblättern, Belege als ZIP), Jahr sperren. |
-| `skills/buechli-einrichten` | Neue Firma anlegen oder eine Excel-/LibreOffice-Buchhaltung übernehmen. |
-| `buechli` (Python) | `pruefen`, `import`, `offerte`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand`, `telegram`, `kurs`, `jahresrechnung`, `paket`, `sperren`, `abfrage`, `ansehen` |
-| `vorlagen/firma` | Leerer Firmenordner mit Kontenplan nach Kontenrahmen KMU |
+| «Richte mir eine Buchhaltung für meine GmbH ein.» | Claude fragt nach Firma, Bank und Gesellschaftern, legt den Ordner mit Kontenplan nach Kontenrahmen KMU an. Eine bestehende Excel- oder LibreOffice-Buchhaltung wird übernommen, bis jede Zahl stimmt. |
+| «Hier ist der PostFinance-Export vom November.» | Gebuchtes wird erkannt, der Rest vorgeschlagen. Nur bei Unklarem fragt Claude nach, gesammelt in einer Tabelle. |
+| «Shell 74.20 war privat, OBI waren Schrauben für die Carts.» | Wird gebucht, privat geht aufs Konto des Gesellschafters. |
+| «Schreib der Musterschule eine Offerte für einen Driftcart-Nachmittag.» | Offerte als PDF mit Details, Bedingungen und Unterschriftsfeld. Erst Vorschau, dann auf dein OK verschickt. |
+| «Mach aus der Offerte die Rechnung.» | QR-Rechnung mit denselben Positionen, verbucht, auf dein OK per Mail verschickt. |
+| «Wer hat noch nicht bezahlt?» | Offene Rechnungen mit Fälligkeit, und welche gemahnt werden können. |
+| «Mahn die Primarschule.» | Mahnung mit QR-Zahlteil, Stufe und Text passend zum Kunden. |
+| «Welche Belege fehlen noch?» | Claude sucht im Postfach und in den Downloads, legt Gefundenes ab und macht Eigenbelege, wo es keine Quittung gibt. |
+| Foto einer Quittung an den Telegram-Bot | Wird gelesen und der Buchung zugeordnet. Die Bestätigung kommt nach etwa einer Minute. |
+| «Wie viel schuldet mir die Firma?» | Antwort in normaler Sprache, auch per Telegram. |
+| «Mach den Abschluss 2026 für den Treuhänder.» | Abschreibungen und Abgrenzungen klärt Claude mit dir, dann entstehen Jahresrechnung mit Anhang und ein Paket aus PDF, Excel und Belegen. |
+| «Die Gesellschafterversammlung hat genehmigt, sperr 2026.» | Jede Datei bekommt einen Fingerabdruck. Verändert jemand danach etwas, fällt es auf. |
+
+Claude entscheidet nichts Wichtiges allein: Was geschäftlich ist, welcher Abschreibungssatz gilt und ob eine Mail rausgeht, bestimmst du.
 
 ## Installation
 
-Voraussetzungen: [Claude Code](https://claude.com/claude-code), [uv](https://docs.astral.sh/uv/), git.
-
-```bash
-git clone https://github.com/<user>/buechli.git ~/code/buechli
-uv tool install -e ~/code/buechli          # stellt den Befehl `buechli` bereit
-```
-
-In Claude Code das Plugin einbinden:
+Du brauchst [Claude Code](https://claude.com/claude-code) mit einem Claude-Abo. In Claude Code eingeben:
 
 ```
-/plugin marketplace add ~/code/buechli
+/plugin marketplace add plotti/buechli
 /plugin install buechli@buechli
 ```
 
-Dann in einem leeren Ordner: «Richte mir eine Buchhaltung für meine GmbH ein.»
+Dann in einem leeren Ordner: «Richte mir eine Buchhaltung für meine GmbH ein.» Den Rest installiert Claude selbst (das Programm `buechli` mit uv, falls nötig auch uv und git).
+
+**Optional**, jeweils mit einem Satz an Claude:
+- «Richte mir das GitHub-Backup ein.» Privates Repo, wegen der zehn Jahre Aufbewahrung sehr empfohlen.
+- «Richte mir die Gmail-Anbindung für Belege ein.» Braucht ein Google-Cloud-Projekt mit OAuth-Client, Claude führt dich durch.
+- «Richte mir den Telegram-Bot ein.» Braucht einen Bot bei @BotFather und ein Gratis-Konto bei Cloudflare.
+
+## Was drin ist
+
+| Skill | Wofür |
+|---|---|
+| `buechli-einrichten` | Neue Firma anlegen oder eine bestehende Buchhaltung übernehmen |
+| `buechli-import` | Bank- und Kartenauszüge (PostFinance-CSV, camt.053) abgleichen und Buchungen vorschlagen |
+| `buechli-buchen` | Buchen, korrigieren, stornieren, Fremdwährungen |
+| `buechli-rechnungen` | Offerten, QR-Rechnungen, Serien und wiederkehrende Rechnungen, Mahnungen, Mailversand |
+| `buechli-belege` | Belege suchen, aus Gmail und Telegram zuordnen, Eigenbelege |
+| `buechli-pruefen` | Stand, offene Punkte, Salden in normaler Sprache |
+| `buechli-abschluss` | Jahresabschluss, Paket für Treuhänder, Jahr sperren |
+
+Dazu `cloud/`: Telegram-Bot (Cloudflare Worker) und Auftrag für eine Claude-Routine, die Fragen per Telegram beantwortet.
 
 ## Aufbau eines Firmenordners
 
 ```
 meine-firma-buchhaltung/        ← eigenes, privates git-Repo
-  main.beancount                ← Einstieg, Optionen, includes
-  journal/
-    konten.beancount            ← Kontenplan
-    2025.beancount              ← Buchungen eines Jahres
-  belege/2025/                  ← PDFs, verknüpft über `beleg:` in der Buchung
-  auszuege/2025/                ← Bank- und Kartenauszüge
-  abschluss/2025/               ← Jahresrechnung, manifest.json nach dem Sperren
+  main.beancount                ← Einstieg
+  firma.toml, kunden.toml       ← Absender, Konten, Texte; Kundenadressen
+  journal/                      ← Kontenplan und Buchungen pro Jahr
+  belege/2026/                  ← PDFs, mit der Buchung verknüpft
+  auszuege/2026/                ← Bank- und Kartenauszüge
+  offerten/2026/, rechnungen/2026/
+  abschluss/2026/               ← Jahresrechnung, Fingerabdrücke nach dem Sperren
 ```
 
-Firmendaten gehören nie in dieses Repo, sondern in ein eigenes, privates.
+Firmendaten gehören nie in das buechli-Repo, sondern in ein eigenes, privates.
 
 ## Aufbewahrung nach GeBüV
 
-Das Gesetz verlangt, dass Bücher und Belege 10 Jahre lang lesbar bleiben und nicht unbemerkt verändert werden können (Art. 3 und 9 GeBüV). buechli löst das so:
+Das Gesetz verlangt, dass Bücher und Belege 10 Jahre lesbar bleiben und nicht unbemerkt verändert werden können (Art. 3 und 9 GeBüV):
 
 - **Nachvollziehbar:** Jede Änderung ist ein git-Commit mit Zeit und Person.
-- **Unveränderbar nach dem Abschluss:** `buechli sperren 2025` schreibt einen SHA-256-Hash jeder Beleg-, Auszugs- und Journaldatei nach `abschluss/2025/manifest.json` und setzt den Tag `abschluss-2025`. `buechli pruefen` schlägt danach bei jeder Abweichung Alarm. Korrekturen werden im neuen Jahr gebucht.
+- **Unveränderbar nach dem Abschluss:** Beim Sperren bekommt jede Beleg-, Auszugs- und Journaldatei einen SHA-256-Fingerabdruck, git setzt einen Tag. Jede spätere Abweichung meldet die Prüfung als Fehler. Korrekturen gehören ins neue Jahr.
 - **Lesbar:** Text und PDF, keine proprietären Formate.
-- **Ausser Haus:** Das Repo zusätzlich an einem zweiten Ort sichern. Ein Cloud-Ordner allein gilt als veränderbarer Datenträger.
+- **Ausser Haus:** Das Repo an einem zweiten Ort sichern. Ein Cloud-Ordner allein gilt als veränderbarer Datenträger.
 
-Das ist eine technische Umsetzung, keine Rechtsberatung. Zusätzlich verlangt die GeBüV eine kurze Beschreibung, wie die Buchhaltung organisiert ist. Diese README plus die `CLAUDE.md` im Firmenordner sind ein guter Anfang.
+Technische Umsetzung, keine Rechtsberatung. Die GeBüV verlangt zusätzlich eine kurze Beschreibung der Organisation der Buchhaltung; diese README und die `CLAUDE.md` im Firmenordner sind ein guter Anfang.
 
 ## Was bewusst fehlt
 
-MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Projekte, Zeiterfassung, Live-Bankanbindung. Wer das braucht, ist mit bexio, Banana oder einem Treuhänder besser bedient.
+MWST-Abrechnung (Pflicht erst ab CHF 100'000 Umsatz), Lohnbuchhaltung, Lager, Projekte, Zeiterfassung, Live-Bankanbindung, mehrere Benutzer mit Rechten. Wer das braucht, ist mit bexio, Banana oder einem Treuhänder besser bedient. Was Nutzerinnen und Nutzer an bexio schätzen und was sie stört: [docs/recherche-bexio.md](docs/recherche-bexio.md).
 
-## Fremdwährungen
+## Für Neugierige: was im Hintergrund läuft
 
-`buechli kurs EUR 2026-10-15 1000` liefert den Monatsmittelkurs des BAZG (auf diese Kurse verweist die ESTV) und hält ihn als `price`-Eintrag in `journal/kurse.beancount` fest. So bleibt nachvollziehbar, mit welchem Kurs gebucht wurde. Rechnungen in EUR werden damit in CHF gebucht, die Kursdifferenz beim Zahlungseingang separat.
+Claude versteht, fragt nach und entscheidet mit dir. Das Programm `buechli` rechnet, prüft und erzeugt Dokumente: Zahlen müssen auf den Rappen stimmen, QR-Codes und camt-Dateien einer Norm folgen, und manches läuft ganz ohne Claude (Telegram-Bot, GitHub Action). Du musst diese Befehle nie selbst tippen.
 
-## Warum so
+| Befehl | Macht |
+|---|---|
+| `pruefen`, `stand`, `abfrage`, `ansehen` | Journal prüfen, Kurzstand als JSON, Abfragen, Fava im Browser |
+| `import` | Bank- und Kartenauszüge abgleichen, Buchungen vorschlagen, Zahlungen Rechnungen zuordnen |
+| `offerte`, `rechnung`, `wiederkehrend`, `offen`, `mahnung`, `versand` | Verkauf von der Offerte bis zur Mahnung |
+| `zuordnen`, `mail` | Belege aus dem Eingang und aus Gmail den Buchungen zuordnen |
+| `kurs` | Monatsmittelkurse des BAZG, im Journal festgehalten |
+| `jahresrechnung`, `paket`, `sperren` | Abschluss, Treuhänder-Paket, GeBüV-Sperre |
+| `telegram` | Telegram-Bot lokal (die Cloud-Variante liegt in `cloud/telegram-worker`) |
 
-Was Nutzerinnen und Nutzer an bexio schätzen und was sie stört, steht in [docs/recherche-bexio.md](docs/recherche-bexio.md) (Auswertung von rund 580 Bewertungen und Diskussionen, Dezember 2026).
-
-## Belege aus Gmail
-
-`buechli mail` holt Rechnungen direkt aus dem Postfach, nur mit Leserecht:
-
-1. Im Google-Cloud-Projekt einen OAuth-Client vom Typ «Desktop» anlegen (oder einen bestehenden nehmen), die Gmail-API aktivieren, den Zustimmungsbildschirm auf «In Produktion» stellen und die Client-Datei als JSON herunterladen.
-2. `buechli mail anmelden --client ~/Downloads/client_secret_….json --konto firma --github OWNER/BUCHHALTUNGS-REPO` (für ein zweites Postfach `--konto privat`).
-3. `buechli mail suchen --jahr 2025 --max 200` holt den Rückstand. Danach erledigt die GitHub Action das täglich für die letzten 60 Tage.
-4. Rechnungen, die nicht automatisch gefunden werden, ins Gmail-Label «Belege» verschieben oder weiterleiten. `buechli mail label` holt alles dort ab.
-
-Übernommen wird nur, was eindeutig zu einer Buchung passt. Der Rest wird verworfen, im Label-Fall bleibt er im Eingang.
-
-## Telegram-Bot
-
-1. In Telegram @BotFather öffnen, `/newbot`, Token kopieren.
-2. Token in den Schlüsselbund: `security add-generic-password -s buechli-telegram -a bot -w`
-3. Im Firmenordner `buechli telegram` starten und dem Bot `/start` schreiben. Er nennt die Chat-ID.
-4. ID in `firma.toml` unter `[telegram] erlaubt = [...]` eintragen, neu starten.
-
-Fremde Chats bekommen nur ihre ID genannt, sonst nichts. Für eine Gruppe mit dem Bot bei @BotFather `/setprivacy` auf «Disable» stellen, sonst sieht er keine Fotos. Gebucht wird nicht über Telegram: Fragen beantwortet Claude nur lesend, die Belege im Eingang verarbeitet der Skill `buechli-belege` am Rechner.
+Installation von Hand: `uv tool install -e <Ordner>`; Hilfe: `buechli --help`. Tests: `uv run pytest`.
 
 ## Geplant
 
-- Offerten, die sich in eine Rechnung umwandeln lassen
 - Lesezugang für Treuhänder
-- Den Bot als Dienst im Hintergrund starten (launchd)
-- Belege per E-Mail einwerfen (IMAP)
+- Weitere Banken beim Import testen
 
 ## Lizenz
 
