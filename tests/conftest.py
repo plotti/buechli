@@ -20,7 +20,7 @@ def firma(tmp_path, monkeypatch):
                  .replace('hausnummer = ""', 'hausnummer = "25c"', 1)
                  .replace('plz = ""', 'plz = "8400"', 1)
                  .replace('ort = ""', 'ort = "Winterthur"', 1)
-                 .replace('iban = ""', 'iban = "CH3609000000155584879"', 1))
+                 .replace('iban = ""', 'iban = "CH9300762011623852957"', 1))
     (ordner / "kunden.toml").write_text('''
 [schule-seen]
 name = "Primarschule Seen"

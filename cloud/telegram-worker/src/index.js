@@ -36,6 +36,7 @@ export default {
 
   // Täglich (Cron in wrangler.toml), meldet sich aber nur, wenn ein Event in 7 Tagen oder morgen ansteht
   async scheduled(event, env, ctx) {
+    if (!env.FILLOUT_API_KEY) return; // Erinnerungen gibt es nur mit einem Anfrage-Formular (Fillout)
     ctx.waitUntil((async () => {
       const text = erinnerungen(await ladeLeads(env));
       if (!text) return;
@@ -222,6 +223,9 @@ async function verarbeite(update, env) {
     if (befehl === "/saldo") return await senden(env, chat, textSaldo(await stand(env)));
     if (befehl === "/offen") return await senden(env, chat, textOffen(await stand(env)));
     if (befehl === "/fehlt") return await senden(env, chat, textFehlt(await stand(env)));
+    if ((befehl === "/leads" || befehl === "/termine") && !env.FILLOUT_API_KEY) {
+      return await senden(env, chat, "Anfragen und Termine sind nicht eingerichtet (braucht ein Fillout-Formular).");
+    }
     if (befehl === "/leads") return await senden(env, chat, textLeads(await ladeLeads(env)));
     if (befehl === "/termine") return await senden(env, chat, textTermine(await ladeLeads(env)));
     if (befehl === "/morgen") return await senden(env, chat, textMorgen(await ladeLeads(env), await stand(env).catch(() => null)));

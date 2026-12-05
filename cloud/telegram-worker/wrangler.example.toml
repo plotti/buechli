@@ -1,0 +1,22 @@
+# Vorlage: nach wrangler.toml kopieren und anpassen (wrangler.toml ist in .gitignore).
+name = "buechli-telegram"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Privates Buchhaltungs-Repo, in das die Belege kommen
+GITHUB_REPO = "DEIN-GITHUB-NAME/DEINE-BUCHHALTUNG"
+# Chat-IDs, die den Bot benutzen dürfen, kommagetrennt (der Bot nennt sie auf /start)
+ERLAUBT = ""
+
+# Optional, nur für Driftcarts-artige Anfragen aus einem Fillout-Formular (/leads, /termine, Erinnerungen).
+# Ohne diese Angaben bleiben die Befehle stumm. Schlüssel als Secret FILLOUT_API_KEY.
+# FILLOUT_BASE = ""
+# FILLOUT_TABLE = ""
+
+# Täglich prüfen, ob ein Event in 7 Tagen oder morgen ansteht (nur mit Fillout)
+[triggers]
+crons = ["30 6 * * *"]
+
+[observability]
+enabled = true

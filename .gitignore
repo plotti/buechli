@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 .wrangler/
 node_modules/
+cloud/telegram-worker/wrangler.toml

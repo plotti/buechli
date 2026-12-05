@@ -64,9 +64,9 @@ def test_zahlung_wird_zugeordnet(firma):
     (firma / "journal/konten.beancount").write_text(
         (firma / "journal/konten.beancount").read_text().replace(
             "open Aktiven:1020-Bank                               CHF",
-            'open Aktiven:1020-Bank                               CHF\n  iban: "CH3609000000155584879"'))
+            'open Aktiven:1020-Bank                               CHF\n  iban: "CH9300762011623852957"'))
     eintraege = _laden(firma)
-    a = importe.Auszug("test", iban="CH3609000000155584879", bewegungen=[
+    a = importe.Auszug("test", iban="CH9300762011623852957", bewegungen=[
         importe.Bewegung(date(2026, 4, 2), Decimal("600.00"), "Gutschrift von Primarschule Seen",
                          {"referenz": rechnungen.rf_referenz(e.nummer)}),
         importe.Bewegung(date(2026, 4, 3), Decimal("80.00"), "Gutschrift von Unbekannt")])
