@@ -2,6 +2,8 @@
 
 Buchhaltung für Schweizer Kleinfirmen. Du sagst Claude, was passiert ist, und es wird gebucht.
 
+**Website:** https://plotti.github.io/buechli/
+
 Keine Web-App, kein Abo, keine Befehle zum Auswendiglernen. Die Buchhaltung ist eine Textdatei im [Beancount](https://beancount.github.io/)-Format, die Belege liegen als PDF daneben, und git hält jede Änderung fest. Du redest mit Claude Code, am Rechner oder unterwegs per Telegram. Im Hintergrund rechnet und prüft ein kleines Programm, damit jede Zahl stimmt.
 
 Gebaut für eine GmbH oder Einzelfirma mit ein paar hundert Buchungen im Jahr, einem Bankkonto, einer Geschäftskarte, ohne Angestellte und ohne MWST. Entstanden aus der Buchhaltung 2025 der Maschinenraum GmbH ([Blogpost](https://www.datapeople.ch/blog/buchhaltung-mit-claude/)).
