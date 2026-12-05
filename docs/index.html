@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Buchhaltung für Schweizer Kleinfirmen: Du sagst Claude, was passiert ist, und es wird gebucht. Offerten, QR-Rechnungen, Bankimport, Belege per Telegram, Jahresabschluss. Als Text in git, Open Source.">
+<meta name="description" content="Buchhaltung für Schweizer Kleinfirmen: Du sagst Claude, was passiert ist, und es wird gebucht. Offerten, QR-Rechnungen, Mahnungen, Bankimport, Belege per Telegram, Jahresabschluss. Als Text in git, Open Source.">
 <meta property="og:title" content="buechli: Buchhaltung für Schweizer Kleinfirmen, bedient mit Claude">
 <meta property="og:description" content="Offerten, QR-Rechnungen, Bankimport, Belege per Handy und Jahresabschluss. Ohne Abo, ohne Web-App, Open Source.">
 <meta property="og:image" content="https://plotti.github.io/buechli/og.png">
@@ -267,13 +267,13 @@ footer { padding-block: 36px 56px; font-size: var(--step--1); color: var(--muted
     <h1>buechli<span class="dot">.</span></h1>
     <div class="hero-text">
       <p class="claim">Die Buchhaltung deiner Kleinfirma. Du sagst Claude, was passiert ist, <span class="say">und es wird gebucht.</span></p>
-      <p class="sub">Für Schweizer GmbHs und Einzelfirmen mit ein paar hundert Buchungen im Jahr. Quittung fotografieren und dem Telegram-Bot schicken, Rechnungen mit QR-Zahlteil per Mail, Bankimport, Jahresabschluss für den Treuhänder. Alles als Text und PDF in deinem eigenen Ordner. Kein Abo, keine Web-App.</p>
+      <p class="sub">Für Schweizer GmbHs und Einzelfirmen mit ein paar hundert Buchungen im Jahr. Offerten schreiben und mit einem Satz in eine QR-Rechnung umwandeln, Quittungen per Telegram, Bankimport, Mahnungen, Jahresabschluss für den Treuhänder. Alles als Text und PDF in deinem eigenen Ordner. Kein Abo, keine Web-App.</p>
     </div>
 
     <div class="demo" id="demo">
       <div class="tabs" role="tablist" aria-label="Beispiele">
         <button role="tab" id="tab-telegram" aria-controls="panel" aria-selected="true" data-szene="telegram">Beleg per Handy</button>
-        <button role="tab" id="tab-rechnung" aria-controls="panel" aria-selected="false" data-szene="rechnung">Rechnung schreiben</button>
+        <button role="tab" id="tab-rechnung" aria-controls="panel" aria-selected="false" data-szene="rechnung">Offerte bis Rechnung</button>
         <button role="tab" id="tab-bank" aria-controls="panel" aria-selected="false" data-szene="bank">Bankauszug</button>
         <button role="tab" id="tab-belege" aria-controls="panel" aria-selected="false" data-szene="belege">Belege suchen</button>
         <button role="tab" id="tab-abschluss" aria-controls="panel" aria-selected="false" data-szene="abschluss">Jahresabschluss</button>
@@ -514,17 +514,20 @@ footer { padding-block: 36px 56px; font-size: var(--step--1); color: var(--muted
     },
     rechnung: {
       chat: [
-        ["du", "<p>Schreib der Musterschule Oberwil eine Rechnung für den Driftcart-Nachmittag vom Freitag. 6 Carts, halber Tag, 450 Franken. Dazu 2.5 Stunden Betreuung à 60.</p>"],
-        ["cl", "<p>Vorschau liegt bereit: Total <b>CHF 600.00</b>, zahlbar bis 1. Januar 2027. Die Adresse habe ich aus deiner Kundenliste. Soll ich sie verbuchen?</p>"],
-        ["du", "<p>Ja, passt.</p>"],
-        ["cl", "<p>Rechnung <b>R-2026-014</b> erstellt und verbucht. Das PDF mit QR-Zahlteil liegt unter <span class=\"cmd\">rechnungen/2026/</span>. Sobald die Zahlung auf dem Konto ist, ordne ich sie beim nächsten Import automatisch zu.</p>"]
+        ["du", "<p>Schreib der Musterschule Oberwil eine Offerte für einen Driftcart-Nachmittag am 18. Dezember: 6 Carts, halber Tag, dazu 2.5 Stunden Betreuung.</p>"],
+        ["cl", "<p>Offerte <b>O-2026-031</b> als Vorschau: Miete CHF 450, Betreuung 2.5 h à CHF 60, Total <b>CHF 600.00</b>, gültig bis 2. Januar. Auf Seite 2 stehen eure Bedingungen und das Unterschriftsfeld. Soll ich sie ans Sekretariat schicken?</p>"],
+        ["du", "<p>Ja, schick sie.</p>"],
+        ["cl", "<p>Verschickt.</p>"],
+        ["du", "<p>Die Schule hat zugesagt, der Anlass ist durch. Mach die Rechnung.</p>"],
+        ["cl", "<p>Rechnung <b>R-2026-014</b> aus der Offerte erstellt: gleiche Positionen, Vermerk „Gemäss Offerte O-2026-031“, QR-Zahlteil im PDF. Verbucht. Soll ich sie verschicken?</p>"]
       ],
-      datei: ["journal/2026.beancount", "+ 9 Zeilen"],
+      datei: ["journal/2026.beancount", "Offerte O-2026-031 → verrechnet"],
       journal:
-`<span class="add"><span class="d">2026-12-02</span> * "Musterschule Oberwil" "Rechnung R-2026-014: Driftcart-Nachmittag"
+`<span class="add"><span class="d">2026-12-19</span> * "Musterschule Oberwil" "Rechnung R-2026-014: Driftcart-Nachmittag"
   <span class="m">rechnung: "R-2026-014"</span>
+  <span class="m">offerte:  "O-2026-031"</span>
   <span class="m">referenz: "RF80R2026014"</span>
-  <span class="m">faellig:  2027-01-01</span>
+  <span class="m">faellig:  2027-01-18</span>
   <span class="m">beleg:    "rechnungen/2026/R-2026-014.pdf"</span>
   <span class="k">Aktiven:1100-Forderungen-LL</span>              600.00 CHF
   <span class="k">Ertrag:3400-Dienstleistungserloese</span>      <span class="neg">-600.00</span> CHF</span>`,
